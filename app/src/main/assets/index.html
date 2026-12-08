@@ -612,22 +612,45 @@
       margin-bottom: 10px;
     }
 
-    .chip-btn {
+    .chip-wrap {
+      display: inline-flex;
+      align-items: center;
       background: var(--bg-input);
-      color: var(--text-secondary);
       border: 1px solid var(--border-soft);
       border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
+      overflow: hidden;
       transition: var(--transition);
     }
 
-    .chip-btn.active {
+    .chip-wrap.active {
       background: rgba(56, 189, 248, 0.18);
-      color: var(--accent-blue);
       border-color: var(--accent-blue);
+    }
+
+    .chip-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      padding: 5px 11px;
+      font-family: "Vazirmatn", Tahoma, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-wrap.active .chip-btn {
+      color: var(--accent-blue);
+    }
+
+    .chip-del {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border-soft);
+      color: #fb7185;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 8px;
+      cursor: pointer;
     }
 
     .pending-meta {
@@ -1083,9 +1106,16 @@
           <div class="order-card-body">
             <div class="order-fields">
               <div class="symbol-chips" id="symbolChips"></div>
-              <label for="tradeSymbol">نماد معاملاتی (Symbol)</label>
+
+              <label for="newSymbolInput">افزودن سمبل جدید (با حجم پیش‌فرض معامله قبلی)</label>
+              <div style="display:flex; gap:8px;">
+                <input id="newSymbolInput" type="text" dir="ltr" placeholder="مثال: EURUSD یا BTCUSD" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomSymbol();}" />
+                <button type="button" class="btn btn-secondary" onclick="addCustomSymbol()">+ افزودن</button>
+              </div>
+
+              <label for="tradeSymbol">نماد معاملاتی فعال (Symbol)</label>
               <input id="tradeSymbol" type="text" dir="ltr" value="XAUUSD" onchange="onSymbolChanged()" />
-              <label for="symbolLot">حجم معامله اختصاصی این نماد (Lot)</label>
+              <label for="symbolLot">حجم معامله اختصاصی این نماد (Lot — خودکار از معامله قبلی)</label>
               <input id="symbolLot" type="number" step="0.01" min="0.01" dir="ltr" value="0.02" oninput="saveSymbolLot()" />
             </div>
             <div class="trade-action-grid">
@@ -1963,10 +1993,19 @@
 
     function getSymbolLots() {
       try {
-        return Object.assign({}, DEFAULT_LOTS, JSON.parse(localStorage.getItem(LOTS_KEY) || "{}"));
-      } catch (_) {
-        return { ...DEFAULT_LOTS };
-      }
+        const savedRaw = localStorage.getItem(LOTS_KEY);
+        if (savedRaw !== null) {
+          const parsed = JSON.parse(savedRaw);
+          if (parsed && typeof parsed === "object" && Object.keys(parsed).length > 0) {
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return { ...DEFAULT_LOTS };
+    }
+
+    function saveSymbolLotsMap(lotsObj) {
+      localStorage.setItem(LOTS_KEY, JSON.stringify(lotsObj));
     }
 
     function updateHeroTradeBadges() {
@@ -1980,12 +2019,18 @@
 
     function renderSymbolChips() {
       const lots = getSymbolLots();
+      const keys = Object.keys(lots);
       const currentSym = document.getElementById("tradeSymbol").value.trim().toUpperCase();
-      document.getElementById("symbolChips").innerHTML = Object.keys(lots)
-        .map(
-          (sym) =>
-            `<button type="button" class="chip-btn ${sym === currentSym ? "active" : ""}" onclick="selectSymbol('${sym}')">${sym} (${lots[sym]})</button>`
-        )
+      document.getElementById("symbolChips").innerHTML = keys
+        .map((sym) => {
+          const canDelete = keys.length > 1;
+          return `
+            <span class="chip-wrap ${sym === currentSym ? "active" : ""}">
+              <button type="button" class="chip-btn" onclick="selectSymbol('${sym}')">${sym} (${lots[sym]})</button>
+              ${canDelete ? `<button type="button" class="chip-del" onclick="removeCustomSymbol('${sym}')" title="حذف نماد">✕</button>` : ""}
+            </span>
+          `;
+        })
         .join("");
 
       updateHeroTradeBadges();
@@ -1998,12 +2043,59 @@
       renderSymbolChips();
     }
 
+    function addCustomSymbol() {
+      const input = document.getElementById("newSymbolInput");
+      if (!input) return;
+      const cleanSym = input.value.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, "");
+      if (!cleanSym) return;
+
+      const lots = getSymbolLots();
+      if (!lots[cleanSym]) {
+        const currentLot = parseFloat(document.getElementById("symbolLot").value);
+        lots[cleanSym] = Number.isFinite(currentLot) && currentLot > 0 ? currentLot.toFixed(2) : "0.01";
+        saveSymbolLotsMap(lots);
+      }
+      input.value = "";
+      selectSymbol(cleanSym);
+    }
+
+    function removeCustomSymbol(sym) {
+      const lots = getSymbolLots();
+      const keys = Object.keys(lots);
+      if (keys.length <= 1) return;
+      delete lots[sym];
+      saveSymbolLotsMap(lots);
+      const nextSym = Object.keys(lots)[0];
+      if (document.getElementById("tradeSymbol").value.trim().toUpperCase() === sym && nextSym) {
+        selectSymbol(nextSym);
+      } else {
+        renderSymbolChips();
+      }
+    }
+
+    function setSymbolDefaultLotFromTrade(symbol, volume) {
+      const sym = String(symbol || "").trim().toUpperCase();
+      const volNum = Number(volume);
+      if (!sym || !Number.isFinite(volNum) || volNum <= 0) return;
+
+      const lots = getSymbolLots();
+      lots[sym] = String(volNum);
+      saveSymbolLotsMap(lots);
+
+      const activeSym = document.getElementById("tradeSymbol").value.trim().toUpperCase();
+      if (activeSym === sym) {
+        document.getElementById("symbolLot").value = String(volNum);
+      }
+      renderSymbolChips();
+    }
+
     function onSymbolChanged() {
       const sym = document.getElementById("tradeSymbol").value.trim().toUpperCase();
+      if (!sym) return;
       const lots = getSymbolLots();
       if (!lots[sym]) {
         lots[sym] = document.getElementById("symbolLot").value || "0.01";
-        localStorage.setItem(LOTS_KEY, JSON.stringify(lots));
+        saveSymbolLotsMap(lots);
       } else {
         document.getElementById("symbolLot").value = lots[sym];
       }
@@ -2015,7 +2107,7 @@
       const lot = document.getElementById("symbolLot").value || "0.01";
       const lots = getSymbolLots();
       lots[sym] = lot;
-      localStorage.setItem(LOTS_KEY, JSON.stringify(lots));
+      saveSymbolLotsMap(lots);
       renderSymbolChips();
     }
 
@@ -2337,6 +2429,7 @@
             checklist
           })
         });
+        setSymbolDefaultLotFromTrade(symbol, volume);
         const newId = res.confirmation_id || res.id || "";
         if (newId) {
           addTrackedId(newId);
@@ -2438,6 +2531,15 @@
         state.symbolTradeCounts = countsBySym;
         if (res.symbol_trades && typeof res.symbol_trades === "object") {
           Object.assign(state.symbolTradeCounts, res.symbol_trades);
+        }
+
+        // ثبت خودکار حجم آخرین معامله هر سمبل به عنوان حجم پیش‌فرض همان سمبل
+        const seenLatestLotForSym = new Set();
+        for (const tr of state.tradesHistory) {
+          if (!seenLatestLotForSym.has(tr.symbol)) {
+            seenLatestLotForSym.add(tr.symbol);
+            setSymbolDefaultLotFromTrade(tr.symbol, tr.volume);
+          }
         }
 
         const totalPnl = state.tradesHistory.reduce((acc, t) => acc + t.pnl, 0);
