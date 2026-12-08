@@ -17,6 +17,7 @@ import android.view.WindowManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
@@ -25,7 +26,7 @@ class FloatingOverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
     private var rootOverlayView: View? = null
-    private var panelContainer: View? = null
+    private var panelContainer: LinearLayout? = null
     private var miniWebView: WebView? = null
     private var isExpanded = true
 
@@ -33,6 +34,13 @@ class FloatingOverlayService : Service() {
     private var initialY = 0
     private var initialTouchX = 0f
     private var initialTouchY = 0f
+
+    private var panelWidthDp = 260
+    private var panelHeightDp = 270
+    private var startResizeW = 260
+    private var startResizeH = 270
+    private var resizeTouchX = 0f
+    private var resizeTouchY = 0f
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,7 +64,7 @@ class FloatingOverlayService : Service() {
 
         val notification: Notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("RiskGuard Command فعال است")
-            .setContentText("پنجره شناور داشبورد روی صفحه فعال است")
+            .setContentText("پنجره شناور قابل تغییر سایز روی صفحه فعال است")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .build()
 
@@ -94,13 +102,13 @@ class FloatingOverlayService : Service() {
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            setPadding(dp(8), dp(8), dp(8), dp(6))
             background = GradientDrawable().apply {
                 cornerRadius = dp(16).toFloat()
                 setColor(Color.parseColor("#0F172A"))
                 setStroke(dp(2), Color.parseColor("#38BDF8"))
             }
-            layoutParams = LinearLayout.LayoutParams(dp(260), dp(270))
+            layoutParams = LinearLayout.LayoutParams(dp(panelWidthDp), dp(panelHeightDp))
         }
 
         val topBar = LinearLayout(this).apply {
@@ -143,6 +151,14 @@ class FloatingOverlayService : Service() {
         topBar.addView(openAppBtn)
         topBar.addView(closeBtn)
 
+        val contentFrame = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+
         val wv = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -150,15 +166,57 @@ class FloatingOverlayService : Service() {
             setBackgroundColor(Color.parseColor("#090D16"))
             webViewClient = WebViewClient()
             loadUrl("file:///android_asset/index.html")
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
             )
         }
         miniWebView = wv
 
+        val resizeHandle = TextView(this).apply {
+            text = "↘"
+            setTextColor(Color.parseColor("#06101D"))
+            textSize = 12f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                cornerRadius = dp(8).toFloat()
+                setColor(Color.parseColor("#38BDF8"))
+            }
+            layoutParams = FrameLayout.LayoutParams(dp(26), dp(26)).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                rightMargin = dp(2)
+                bottomMargin = dp(2)
+            }
+        }
+
+        resizeHandle.setOnTouchListener { _, event ->
+            val density = resources.displayMetrics.density
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    startResizeW = panelWidthDp
+                    startResizeH = panelHeightDp
+                    resizeTouchX = event.rawX
+                    resizeTouchY = event.rawY
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val deltaW = ((event.rawX - resizeTouchX) / density).toInt()
+                    val deltaH = ((event.rawY - resizeTouchY) / density).toInt()
+                    panelWidthDp = (startResizeW + deltaW).coerceIn(200, 420)
+                    panelHeightDp = (startResizeH + deltaH).coerceIn(190, 560)
+                    panel.layoutParams = LinearLayout.LayoutParams(dp(panelWidthDp), dp(panelHeightDp))
+                    windowManager.updateViewLayout(wrapper, params)
+                    true
+                }
+                else -> true
+            }
+        }
+
+        contentFrame.addView(wv)
+        contentFrame.addView(resizeHandle)
+
         panel.addView(topBar)
-        panel.addView(wv)
+        panel.addView(contentFrame)
         panelContainer = panel
 
         val tab = TextView(this).apply {
