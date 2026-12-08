@@ -8,9 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
   <style>
-    .floating-hud-root {
-  display: none !important;
-}
     :root {
       --bg-main: #090d16;
       --bg-surface: #101827;
@@ -72,7 +69,7 @@
     }
 
     .app-container {
-      max-width: 1420px;
+      max-width: 1100px;
       margin: 0 auto;
       padding: 16px 14px 56px;
     }
@@ -307,53 +304,83 @@
       transition: width 0.35s ease;
     }
 
+    /* چیدمان ردیفی (تک ستونه) و باز شدن زبانه در زیر هر ردیف */
     .cards-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      align-items: stretch;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     @media (min-width: 768px) {
-      .cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
       .app-container {
         padding: 20px 20px 56px;
       }
-    }
-
-    @media (min-width: 1220px) {
-      .cards-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-      .span-2-desktop {
-        grid-column: span 2;
-      }
-    }
-
-    .span-2 {
-      grid-column: 1 / -1;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 14px 16px;
       box-shadow: var(--shadow-card);
       transition: var(--transition);
       animation: cardEntrance 0.4s ease both;
       display: flex;
       flex-direction: column;
       min-width: 0;
-      height: 100%;
+      width: 100%;
     }
 
     .card:hover {
       background: var(--bg-card-hover);
       border-color: var(--border-strong);
-      transform: translateY(-2px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      flex-wrap: wrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card.is-open .card-header {
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .card-body-drawer {
+      display: none;
+      flex-direction: column;
+    }
+
+    .card.is-open .card-body-drawer {
+      display: flex;
+      animation: cardEntrance 0.25s ease both;
+    }
+
+    .drawer-chevron {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid var(--border-soft);
+      color: var(--accent-blue);
+      display: grid;
+      place-items: center;
+      transition: transform 0.22s ease, background-color 0.22s ease;
+      flex-shrink: 0;
+    }
+
+    .card.is-open .drawer-chevron {
+      transform: rotate(180deg);
+      background: rgba(56, 189, 248, 0.18);
     }
 
     .order-card-body {
@@ -370,17 +397,6 @@
       gap: 2px;
     }
 
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-soft);
-      flex-wrap: wrap;
-    }
-
     .card-title-wrap {
       display: flex;
       align-items: center;
@@ -388,12 +404,13 @@
     }
 
     .icon-chip {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
       display: grid;
       place-items: center;
-      background: rgba(56, 189, 248, 0.14);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.3);
       color: var(--accent-blue);
       flex-shrink: 0;
       font-weight: 800;
@@ -491,7 +508,6 @@
       padding: 11px;
     }
 
-    /* دکمه‌های بزرگ و گرافیکی خرید و فروش */
     .trade-action-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -946,226 +962,13 @@
       max-height: 240px;
     }
 
-    /* پنجره شناور جمع‌شونده (پیش‌نمایش وب + هماهنگ با پنجره شناور اندروید) */
+    /* پنهان کردن پنجره شناور تکراری داخل صفحه اصلی (نسخه اندروید روی کل صفحه می‌آید) */
     .floating-hud-root {
-      position: fixed;
-      left: 0;
-      top: 145px;
-      z-index: 9999;
-      display: flex;
-      align-items: flex-start;
-      direction: rtl;
-      user-select: none;
-    }
-
-    .floating-hud-root.hidden-hud {
       display: none !important;
-    }
-
-    .floating-hud-tab {
-      width: 34px;
-      height: 54px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      color: #06101d;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-left: none;
-      border-radius: 0 14px 14px 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-      font-weight: 800;
-      font-size: 0.72rem;
-    }
-
-    .floating-hud-panel {
-      width: 215px;
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(56, 189, 248, 0.42);
-      border-left: none;
-      border-radius: 0 16px 16px 0;
-      padding: 10px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: var(--transition);
-    }
-
-    .floating-hud-root.collapsed .floating-hud-panel {
-      display: none;
-    }
-
-    .fhud-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      border-bottom: 1px solid var(--border-soft);
-      padding-bottom: 6px;
-    }
-
-    .fhud-sym-select {
-      padding: 4px 6px !important;
-      font-size: 0.75rem !important;
-      font-weight: 800;
-      width: auto !important;
-      min-width: 84px;
-      direction: ltr;
-    }
-
-    .fhud-icon-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--border-soft);
-      background: rgba(30, 41, 59, 0.9);
-      color: var(--text-primary);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      position: relative;
-      padding: 0;
-    }
-
-    .fhud-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #f59e0b;
-      color: #090d16;
-      font-size: 0.62rem;
-      font-weight: 800;
-      min-width: 15px;
-      height: 15px;
-      border-radius: 999px;
-      display: grid;
-      place-items: center;
-      padding: 0 3px;
-    }
-
-    .fhud-metrics {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .fhud-metric-box {
-      background: rgba(9, 13, 22, 0.85);
-      border: 1px solid var(--border-soft);
-      border-radius: 9px;
-      padding: 5px 6px;
-      text-align: center;
-    }
-
-    .fhud-metric-box span {
-      display: block;
-      font-size: 0.62rem;
-      color: var(--text-secondary);
-    }
-
-    .fhud-metric-box strong {
-      font-size: 0.74rem;
-      font-weight: 800;
-      color: var(--accent-blue);
-      direction: ltr;
-      display: block;
-    }
-
-    .fhud-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .fhud-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 7px 4px;
-      font-family: "Vazirmatn", Tahoma, sans-serif;
-      font-size: 0.72rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1px;
-    }
-
-    .fhud-btn.buy {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #04130d;
-    }
-
-    .fhud-btn.sell {
-      background: linear-gradient(135deg, #f43f5e, #e11d48);
-      color: #fff;
-    }
-
-    .fhud-btn small {
-      font-size: 0.64rem;
-      opacity: 0.9;
-      direction: ltr;
     }
   </style>
 </head>
 <body>
-  <!-- پنجره شناور جمع‌شونده (در نسخه اندروید روی کل صفحه گوشی نمایش داده می‌شود) -->
-  <aside id="floatingHudRoot" class="floating-hud-root hidden-hud" aria-label="پنجره شناور سریع">
-    <div class="floating-hud-panel">
-      <div class="fhud-top">
-        <select id="fhudSymbolSelect" class="fhud-sym-select" onchange="onFloatingSymbolChange()" title="انتخاب نماد"></select>
-        <div style="display:flex; gap:5px; align-items:center;">
-          <button type="button" class="fhud-icon-btn" onclick="openAppToPending()" title="درخواست‌های در انتظار تایید">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 11l3 3L22 4"></path>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-            </svg>
-            <span class="fhud-badge" id="fhudPendingBadge">0</span>
-          </button>
-          <button type="button" class="fhud-icon-btn" onclick="bringAppToFront()" title="باز کردن کامل نرم‌افزار">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 3h6v6"></path>
-              <path d="M10 14L21 3"></path>
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="fhud-metrics">
-        <div class="fhud-metric-box">
-          <span>معاملات نماد</span>
-          <strong id="fhudSymTrades">0 / 5</strong>
-        </div>
-        <div class="fhud-metric-box">
-          <span>ریسک روزانه</span>
-          <strong id="fhudDailyRisk">$0 / $200</strong>
-        </div>
-      </div>
-
-      <div class="fhud-actions">
-        <button type="button" class="fhud-btn buy" onclick="triggerFloatingTrade('buy')">
-          <span>▲ BUY</span>
-          <small id="fhudBuyLot">0.02</small>
-        </button>
-        <button type="button" class="fhud-btn sell" onclick="triggerFloatingTrade('sell')">
-          <span>▼ SELL</span>
-          <small id="fhudSellLot">0.02</small>
-        </button>
-      </div>
-    </div>
-
-    <button type="button" class="floating-hud-tab" id="floatingHudTab" onclick="toggleFloatingHudCollapse()" title="جمع کردن یا باز کردن زبانه پنجره شناور">
-      <span>RG</span>
-      <span id="floatingHudArrow">◀</span>
-    </button>
-  </aside>
-
   <div class="app-container">
     <header class="top-header">
       <div class="brand-row">
@@ -1261,246 +1064,374 @@
     </header>
 
     <main class="cards-grid">
-      <section class="card">
-        <div class="card-header">
+      <!-- ردیف ۱: ثبت درخواست معامله -->
+      <section class="card is-open" id="card-trade">
+        <div class="card-header" onclick="toggleCardDrawer('card-trade', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">⚡</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
             <h2 class="card-title">ثبت درخواست معامله (Buy/Sell)</h2>
           </div>
+          <span class="drawer-chevron" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </span>
         </div>
-        <div class="order-card-body">
-          <div class="order-fields">
-            <div class="symbol-chips" id="symbolChips"></div>
-            <label for="tradeSymbol">نماد معاملاتی (Symbol)</label>
-            <input id="tradeSymbol" type="text" dir="ltr" value="XAUUSD" onchange="onSymbolChanged()" />
-            <label for="symbolLot">حجم معامله اختصاصی این نماد (Lot)</label>
-            <input id="symbolLot" type="number" step="0.01" min="0.01" dir="ltr" value="0.02" oninput="saveSymbolLot()" />
-          </div>
-          <div class="trade-action-grid">
-            <button type="button" class="btn-trade-hero buy-hero" onclick="triggerTradeOrder('buy')">
-              <span class="trade-hero-icon-wrap" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-                  <polyline points="16 7 22 7 22 13"></polyline>
-                </svg>
-              </span>
-              <span class="trade-hero-title">خرید (BUY)</span>
-              <span class="trade-hero-sub" id="heroBuyBadge">LONG • 0.02 LOT</span>
-            </button>
+        <div class="card-body-drawer">
+          <div class="order-card-body">
+            <div class="order-fields">
+              <div class="symbol-chips" id="symbolChips"></div>
+              <label for="tradeSymbol">نماد معاملاتی (Symbol)</label>
+              <input id="tradeSymbol" type="text" dir="ltr" value="XAUUSD" onchange="onSymbolChanged()" />
+              <label for="symbolLot">حجم معامله اختصاصی این نماد (Lot)</label>
+              <input id="symbolLot" type="number" step="0.01" min="0.01" dir="ltr" value="0.02" oninput="saveSymbolLot()" />
+            </div>
+            <div class="trade-action-grid">
+              <button type="button" class="btn-trade-hero buy-hero" onclick="triggerTradeOrder('buy')">
+                <span class="trade-hero-icon-wrap" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                    <polyline points="16 7 22 7 22 13"></polyline>
+                  </svg>
+                </span>
+                <span class="trade-hero-title">خرید (BUY)</span>
+                <span class="trade-hero-sub" id="heroBuyBadge">LONG • 0.02 LOT</span>
+              </button>
 
-            <button type="button" class="btn-trade-hero sell-hero" onclick="triggerTradeOrder('sell')">
-              <span class="trade-hero-icon-wrap" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="22 17 13.5 8.5 8.5 13.5 2 7"></polyline>
-                  <polyline points="16 17 22 17 22 11"></polyline>
-                </svg>
-              </span>
-              <span class="trade-hero-title">فروش (SELL)</span>
-              <span class="trade-hero-sub" id="heroSellBadge">SHORT • 0.02 LOT</span>
-            </button>
+              <button type="button" class="btn-trade-hero sell-hero" onclick="triggerTradeOrder('sell')">
+                <span class="trade-hero-icon-wrap" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 17 13.5 8.5 8.5 13.5 2 7"></polyline>
+                    <polyline points="16 17 22 17 22 11"></polyline>
+                  </svg>
+                </span>
+                <span class="trade-hero-title">فروش (SELL)</span>
+                <span class="trade-hero-sub" id="heroSellBadge">SHORT • 0.02 LOT</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="card span-2-desktop" id="pendingConfirmationsCard">
-        <div class="card-header">
+      <!-- ردیف ۲: درخواست‌های در انتظار تایید -->
+      <section class="card" id="pendingConfirmationsCard">
+        <div class="card-header" onclick="toggleCardDrawer('pendingConfirmationsCard', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">✓</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+              </svg>
+            </div>
             <h2 class="card-title">درخواست‌های در انتظار تایید و پاسخ سوالات</h2>
           </div>
           <div class="header-actions">
             <span class="badge-count" id="pendingBadge">0 درخواست</span>
-            <button type="button" class="btn btn-secondary" onclick="syncConfirmationsFromServer(true)">همگام‌سازی درخواست‌ها</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); syncConfirmationsFromServer(true)">همگام‌سازی</button>
+            <span class="drawer-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
           </div>
         </div>
 
-        <label for="pendingSelect">انتخاب درخواست (شناسه و مشخصات خودکار پر می‌شوند)</label>
-        <select id="pendingSelect" onchange="onPendingSelected()"></select>
+        <div class="card-body-drawer">
+          <label for="pendingSelect">انتخاب درخواست (شناسه و مشخصات خودکار پر می‌شوند)</label>
+          <select id="pendingSelect" onchange="onPendingSelected()"></select>
 
-        <div class="pending-meta" id="pendingDetailsBar">
-          <span>شناسه: <strong id="metaId">--</strong></span>
-          <span>نماد: <strong id="metaSymbol">--</strong></span>
-          <span>جهت: <strong id="metaSide">--</strong></span>
-          <span>حجم: <strong id="metaVol">--</strong></span>
-          <span>وضعیت: <strong id="metaStatus">--</strong></span>
-        </div>
+          <div class="pending-meta" id="pendingDetailsBar">
+            <span>شناسه: <strong id="metaId">--</strong></span>
+            <span>نماد: <strong id="metaSymbol">--</strong></span>
+            <span>جهت: <strong id="metaSide">--</strong></span>
+            <span>حجم: <strong id="metaVol">--</strong></span>
+            <span>وضعیت: <strong id="metaStatus">--</strong></span>
+          </div>
 
-        <label for="confId">شناسه درخواست (confirmation_id)</label>
-        <input id="confId" type="text" dir="ltr" placeholder="با ثبت سفارش یا انتخاب از لیست خودکار پر می‌شود" oninput="onManualConfIdInput()" />
+          <label for="confId">شناسه درخواست (confirmation_id)</label>
+          <input id="confId" type="text" dir="ltr" placeholder="با ثبت سفارش یا انتخاب از لیست خودکار پر می‌شود" oninput="onManualConfIdInput()" />
 
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" onclick="setAllAnswers(true)">همه سوالات درست (TRUE)</button>
-          <button type="button" class="btn btn-secondary" onclick="setAllAnswers(false)">همه سوالات غلط (FALSE)</button>
-        </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" onclick="setAllAnswers(true)">همه سوالات درست (TRUE)</button>
+            <button type="button" class="btn btn-secondary" onclick="setAllAnswers(false)">همه سوالات غلط (FALSE)</button>
+          </div>
 
-        <div class="quiz-list" id="quizList"></div>
+          <div class="quiz-list" id="quizList"></div>
 
-        <div class="btn-row">
-          <button type="button" class="btn btn-buy" onclick="submitDecision('approved')">تایید درخواست (Approved)</button>
-          <button type="button" class="btn btn-sell" onclick="submitDecision('rejected')">رد درخواست (Rejected)</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-buy" onclick="submitDecision('approved')">تایید درخواست (Approved)</button>
+            <button type="button" class="btn btn-sell" onclick="submitDecision('rejected')">رد درخواست (Rejected)</button>
+          </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-header">
+      <!-- ردیف ۳: گزارش جامع موارد مهم -->
+      <section class="card" id="card-report">
+        <div class="card-header" onclick="toggleCardDrawer('card-report', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">i</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+            </div>
             <h2 class="card-title">گزارش جامع موارد مهم</h2>
           </div>
+          <span class="drawer-chevron" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </span>
         </div>
-        <div id="fullReportBox" style="font-size:0.83rem; display: flex; flex-direction:column; gap:7px;"></div>
+        <div class="card-body-drawer">
+          <div id="fullReportBox" style="font-size:0.83rem; display: flex; flex-direction:column; gap:7px;"></div>
+        </div>
       </section>
 
-      <section class="card span-2-desktop">
-        <div class="card-header">
+      <!-- ردیف ۴: تاریخچه معاملات و سود و زیان روزانه -->
+      <section class="card" id="card-history">
+        <div class="card-header" onclick="toggleCardDrawer('card-history', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">📊</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </div>
             <h2 class="card-title">تاریخچه معاملات و سود و زیان روزانه</h2>
           </div>
-          <button type="button" class="btn btn-secondary" onclick="loadTradesAndHistory(true)">همگام‌سازی تاریخچه</button>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadTradesAndHistory(true)">همگام‌سازی</button>
+            <span class="drawer-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </div>
         </div>
 
-        <div class="stats-mini-grid">
-          <div class="mini-stat"><span>سود / زیان روزانه</span><strong id="repDailyPnl">$0.00</strong></div>
-          <div class="mini-stat"><span>تعداد معاملات ثبت شده</span><strong id="repTradesCount">0</strong></div>
-          <div class="mini-stat"><span>نرخ برد (Win Rate)</span><strong id="repWinRate">0%</strong></div>
-          <div class="mini-stat"><span>باخت پیاپی فعلی</span><strong id="repConsecLoss">0 / 3</strong></div>
-        </div>
+        <div class="card-body-drawer">
+          <div class="stats-mini-grid">
+            <div class="mini-stat"><span>سود / زیان روزانه</span><strong id="repDailyPnl">$0.00</strong></div>
+            <div class="mini-stat"><span>تعداد معاملات ثبت شده</span><strong id="repTradesCount">0</strong></div>
+            <div class="mini-stat"><span>نرخ برد (Win Rate)</span><strong id="repWinRate">0%</strong></div>
+            <div class="mini-stat"><span>باخت پیاپی فعلی</span><strong id="repConsecLoss">0 / 3</strong></div>
+          </div>
 
-        <div class="chart-box">
-          <svg id="pnlChartSvg" viewBox="0 0 600 140" width="100%" height="135" role="img" aria-label="نمودار سود و زیان معاملات">
-            <line x1="20" y1="115" x2="580" y2="115" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 4"></line>
-            <line x1="20" y1="70" x2="580" y2="70" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"></line>
-            <line x1="20" y1="25" x2="580" y2="25" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"></line>
-            <polyline id="pnlLine" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="20,90 580,90"></polyline>
-          </svg>
-        </div>
+          <div class="chart-box">
+            <svg id="pnlChartSvg" viewBox="0 0 600 140" width="100%" height="135" role="img" aria-label="نمودار سود و زیان معاملات">
+              <line x1="20" y1="115" x2="580" y2="115" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 4"></line>
+              <line x1="20" y1="70" x2="580" y2="70" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"></line>
+              <line x1="20" y1="25" x2="580" y2="25" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"></line>
+              <polyline id="pnlLine" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="20,90 580,90"></polyline>
+            </svg>
+          </div>
 
-        <div class="report-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>تیکت / شناسه</th>
-                <th>نماد</th>
-                <th>جهت</th>
-                <th>حجم</th>
-                <th>قیمت</th>
-                <th>سود / زیان</th>
-                <th>یادداشت</th>
-              </tr>
-            </thead>
-            <tbody id="historyTableBody"></tbody>
-          </table>
+          <div class="report-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>تیکت / شناسه</th>
+                  <th>نماد</th>
+                  <th>جهت</th>
+                  <th>حجم</th>
+                  <th>قیمت</th>
+                  <th>سود / زیان</th>
+                  <th>یادداشت</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-header">
+      <!-- ردیف ۵: معاملات فعال و ثبت نظر -->
+      <section class="card" id="card-active-trades">
+        <div class="card-header" onclick="toggleCardDrawer('card-active-trades', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">✎</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </div>
             <h2 class="card-title">معاملات فعال و ثبت نظر</h2>
           </div>
-          <button type="button" class="btn btn-secondary" onclick="loadTradesAndHistory(true)">به‌روزرسانی</button>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadTradesAndHistory(true)">به‌روزرسانی</button>
+            <span class="drawer-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </div>
         </div>
-        <div id="activeTradesContainer"></div>
+        <div class="card-body-drawer">
+          <div id="activeTradesContainer"></div>
+        </div>
       </section>
 
-      <section class="card">
-        <div class="card-header">
+      <!-- ردیف ۶: اتصال سرور API -->
+      <section class="card" id="card-api-conn">
+        <div class="card-header" onclick="toggleCardDrawer('card-api-conn', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">🔌</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                <line x1="12" y1="20" x2="12.01" y2="20"></line>
+              </svg>
+            </div>
             <h2 class="card-title">اتصال سرور API</h2>
           </div>
+          <span class="drawer-chevron" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </span>
         </div>
-        <label for="apiUrl">آدرس پایه سرور (API Base URL)</label>
-        <input id="apiUrl" type="text" dir="ltr" value="http://192.168.43.72:8000" />
-        <label for="apiKey">کلید امنیتی (X-API-Key)</label>
-        <input id="apiKey" type="text" dir="ltr" value="LScIleorRsQ3T_dGiHulKW6ntlYHpdi8UnL1VKJ8v08" />
-        <label for="eaId">شناسه اکسپرت (EA ID)</label>
-        <input id="eaId" type="text" dir="ltr" value="mt5-vps-01" />
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" onclick="saveConnectionConfig()">ذخیره اتصال</button>
-          <button type="button" class="btn btn-secondary" onclick="checkHealth(true)">تست health</button>
-          <button type="button" class="btn btn-secondary" onclick="exportFullConfig()">خروجی JSON تنظیمات</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-header">
-          <div class="card-title-wrap">
-            <div class="icon-chip">⚙</div>
-            <h2 class="card-title">تنظیمات فارسی اکسپرت</h2>
+        <div class="card-body-drawer">
+          <label for="apiUrl">آدرس پایه سرور (API Base URL)</label>
+          <input id="apiUrl" type="text" dir="ltr" value="http://192.168.43.72:8000" />
+          <label for="apiKey">کلید امنیتی (X-API-Key)</label>
+          <input id="apiKey" type="text" dir="ltr" value="LScIleorRsQ3T_dGiHulKW6ntlYHpdi8UnL1VKJ8v08" />
+          <label for="eaId">شناسه اکسپرت (EA ID)</label>
+          <input id="eaId" type="text" dir="ltr" value="mt5-vps-01" />
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="saveConnectionConfig()">ذخیره اتصال</button>
+            <button type="button" class="btn btn-secondary" onclick="checkHealth(true)">تست health</button>
+            <button type="button" class="btn btn-secondary" onclick="exportFullConfig()">خروجی JSON تنظیمات</button>
           </div>
         </div>
-        <div class="params-grid" id="eaParamsGrid"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" onclick="saveEaSettings()">ذخیره پارامترها</button>
-          <button type="button" class="btn btn-warn" onclick="resetEaSettings()">پیش‌فرض</button>
+      </section>
+
+      <!-- ردیف ۷: تنظیمات فارسی اکسپرت (با آیکون گرافیکی و همگام‌سازی زنده با اکسپرت ویندوز) -->
+      <section class="card" id="card-ea-settings">
+        <div class="card-header" onclick="toggleCardDrawer('card-ea-settings', event)">
+          <div class="card-title-wrap">
+            <div class="icon-chip" aria-hidden="true" style="background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.22)); border-color: rgba(16,185,129,0.4); color: #34d399;">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </div>
+            <h2 class="card-title">تنظیمات فارسی اکسپرت (همگام با ویندوز)</h2>
+          </div>
+          <div class="header-actions">
+            <span class="badge-count" id="eaSyncBadge" style="background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.35);">آماده ارسال به ویندوز</span>
+            <span class="drawer-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </div>
+        </div>
+        <div class="card-body-drawer">
+          <div class="params-grid" id="eaParamsGrid"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="saveEaSettings()">ذخیره و ارسال به اکسپرت ویندوز</button>
+            <button type="button" class="btn btn-secondary" onclick="loadEaSettingsFromServer(true)">دریافت از ویندوز</button>
+            <button type="button" class="btn btn-warn" onclick="resetEaSettings()">پیش‌فرض</button>
+          </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-header">
+      <!-- ردیف ۸: پنل یادآور و نوتیفیکیشن -->
+      <section class="card" id="card-reminders">
+        <div class="card-header" onclick="toggleCardDrawer('card-reminders', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">🔔</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </div>
             <h2 class="card-title">پنل یادآور و نوتیفیکیشن تکرارشونده</h2>
           </div>
-          <span class="badge-count" id="reminderBadge">0 فعال</span>
+          <div class="header-actions">
+            <span class="badge-count" id="reminderBadge">0 فعال</span>
+            <span class="drawer-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </div>
         </div>
 
-        <label for="reminderTitleInput">عنوان یا متن یادآور</label>
-        <input id="reminderTitleInput" type="text" placeholder="مثال: بررسی ریسک روزانه یا چک کردن معامله" value="بررسی وضعیت معامله و ریسک" />
+        <div class="card-body-drawer">
+          <label for="reminderTitleInput">عنوان یا متن یادآور</label>
+          <input id="reminderTitleInput" type="text" placeholder="مثال: بررسی ریسک روزانه یا چک کردن معامله" value="بررسی وضعیت معامله و ریسک" />
 
-        <label>بازه زمانی تکرار (گزینه‌های سریع)</label>
-        <div class="reminder-presets" id="reminderPresets">
-          <button type="button" class="chip-btn" data-mins="60" onclick="selectReminderPreset(60)">۱ ساعته (60m)</button>
-          <button type="button" class="chip-btn" data-mins="30" onclick="selectReminderPreset(30)">۳۰ دقیقه (30m)</button>
-          <button type="button" class="chip-btn active" data-mins="15" onclick="selectReminderPreset(15)">۱۵ دقیقه (15m)</button>
-          <button type="button" class="chip-btn" data-mins="5" onclick="selectReminderPreset(5)">۵ دقیقه (5m)</button>
+          <label>بازه زمانی تکرار (گزینه‌های سریع)</label>
+          <div class="reminder-presets" id="reminderPresets">
+            <button type="button" class="chip-btn" data-mins="60" onclick="selectReminderPreset(60)">۱ ساعته (60m)</button>
+            <button type="button" class="chip-btn" data-mins="30" onclick="selectReminderPreset(30)">۳۰ دقیقه (30m)</button>
+            <button type="button" class="chip-btn active" data-mins="15" onclick="selectReminderPreset(15)">۱۵ دقیقه (15m)</button>
+            <button type="button" class="chip-btn" data-mins="5" onclick="selectReminderPreset(5)">۵ دقیقه (5m)</button>
+          </div>
+
+          <label for="reminderMinutesInput">تنظیم دقیق زمان یادآور (دقیقه — قابلیت کم و زیاد کردن)</label>
+          <div class="reminder-stepper">
+            <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(-5)" title="کم کردن ۵ دقیقه">-5</button>
+            <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(-1)" title="کم کردن ۱ دقیقه">-</button>
+            <input id="reminderMinutesInput" type="number" min="1" max="1440" step="1" dir="ltr" value="15" oninput="onReminderMinutesManual()" class="reminder-display" />
+            <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(1)" title="زیاد کردن ۱ دقیقه">+</button>
+            <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(5)" title="زیاد کردن ۵ دقیقه">+5</button>
+          </div>
+
+          <div class="reminder-status-box" id="reminderStatusBox">
+            <div>وضعیت نوتیفیکیشن: <strong id="reminderNotifPerm">در حال بررسی...</strong></div>
+            <div>تایمر تکرارشونده: <strong id="reminderLoopState">غیرفعال</strong></div>
+            <div>یادآوری بعدی: <strong id="reminderNextTime">--</strong></div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="requestNotificationPermission()">فعال‌سازی نوتیفیکیشن</button>
+            <button type="button" class="btn btn-buy" onclick="startOrAddReminder()">شروع / افزودن یادآور</button>
+            <button type="button" class="btn btn-warn" onclick="testReminderNotificationNow()">تست فوری</button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" onclick="stopAllReminders()">توقف همه یادآورها</button>
+          </div>
+
+          <div class="reminder-list" id="remindersListBox"></div>
         </div>
-
-        <label for="reminderMinutesInput">تنظیم دقیق زمان یادآور (دقیقه — قابلیت کم و زیاد کردن)</label>
-        <div class="reminder-stepper">
-          <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(-5)" title="کم کردن ۵ دقیقه">-5</button>
-          <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(-1)" title="کم کردن ۱ دقیقه">-</button>
-          <input id="reminderMinutesInput" type="number" min="1" max="1440" step="1" dir="ltr" value="15" oninput="onReminderMinutesManual()" class="reminder-display" />
-          <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(1)" title="زیاد کردن ۱ دقیقه">+</button>
-          <button type="button" class="btn btn-secondary" onclick="adjustReminderMinutes(5)" title="زیاد کردن ۵ دقیقه">+5</button>
-        </div>
-
-        <div class="reminder-status-box" id="reminderStatusBox">
-          <div>وضعیت نوتیفیکیشن: <strong id="reminderNotifPerm">در حال بررسی...</strong></div>
-          <div>تایمر تکرارشونده: <strong id="reminderLoopState">غیرفعال</strong></div>
-          <div>یادآوری بعدی: <strong id="reminderNextTime">--</strong></div>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-primary" onclick="requestNotificationPermission()">فعال‌سازی نوتیفیکیشن</button>
-          <button type="button" class="btn btn-buy" onclick="startOrAddReminder()">شروع / افزودن یادآور</button>
-          <button type="button" class="btn btn-warn" onclick="testReminderNotificationNow()">تست فوری</button>
-        </div>
-
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" onclick="stopAllReminders()">توقف همه یادآورها</button>
-        </div>
-
-        <div class="reminder-list" id="remindersListBox"></div>
       </section>
 
-      <section class="card span-2">
-        <div class="card-header">
+      <!-- ردیف ۹: خروجی JSON و گزارش رویدادها -->
+      <section class="card" id="card-logs">
+        <div class="card-header" onclick="toggleCardDrawer('card-logs', event)">
           <div class="card-title-wrap">
-            <div class="icon-chip">{}</div>
+            <div class="icon-chip" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </div>
             <h2 class="card-title">خروجی JSON و گزارش رویدادها</h2>
           </div>
-          <button type="button" class="btn btn-secondary" onclick="showOutput({ cleared: true })">پاکسازی</button>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); showOutput({ cleared: true })">پاکسازی</button>
+            <span class="drawer-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </div>
         </div>
-        <pre id="outputBox">{ "status": "ready" }</pre>
+        <div class="card-body-drawer">
+          <pre id="outputBox">{ "status": "ready" }</pre>
+        </div>
       </section>
     </main>
   </div>
 
   <script>
+    function toggleCardDrawer(cardId, ev) {
+      if (ev && ev.target && ev.target.closest("button, input, select, a")) return;
+      const el = document.getElementById(cardId);
+      if (!el) return;
+      el.classList.toggle("is-open");
+    }
+
+    function openCardDrawer(cardId) {
+      const el = document.getElementById(cardId);
+      if (el && !el.classList.contains("is-open")) {
+        el.classList.add("is-open");
+      }
+    }
+
     const BROKER_OFFSET_KEY = "rg_broker_clock_offset_hours_v1";
     let brokerOffsetHours = 0;
 
@@ -2057,12 +1988,6 @@
         )
         .join("");
 
-      const fhudSel = document.getElementById("fhudSymbolSelect");
-      if (fhudSel) {
-        fhudSel.innerHTML = Object.keys(lots)
-          .map((sym) => `<option value="${sym}" ${sym === currentSym ? "selected" : ""}>${sym}</option>`)
-          .join("");
-      }
       updateHeroTradeBadges();
     }
 
@@ -2111,28 +2036,12 @@
 
     function syncFloatingHudData() {
       const lots = getSymbolLots();
-      const fhudSel = document.getElementById("fhudSymbolSelect");
-      const activeSym = (fhudSel && fhudSel.value) || document.getElementById("tradeSymbol").value.trim().toUpperCase() || "XAUUSD";
+      const activeSym = document.getElementById("tradeSymbol").value.trim().toUpperCase() || "XAUUSD";
       const lotVal = lots[activeSym] || document.getElementById("symbolLot").value || "0.01";
-
-      const buyLotEl = document.getElementById("fhudBuyLot");
-      const sellLotEl = document.getElementById("fhudSellLot");
-      if (buyLotEl) buyLotEl.textContent = `${lotVal} LOT`;
-      if (sellLotEl) sellLotEl.textContent = `${lotVal} LOT`;
-
       const symUsed = getSymbolTodayTradesCount(activeSym);
       const symMax = getMaxTradesPerSymbol();
-      const symTradesEl = document.getElementById("fhudSymTrades");
-      if (symTradesEl) symTradesEl.textContent = `${symUsed} / ${symMax}`;
-
-      const riskEl = document.getElementById("fhudDailyRisk");
-      if (riskEl) riskEl.textContent = `$${Math.round(state.riskUsed)} / $${Math.round(state.riskMax)}`;
-
       const pendingCount = getPendingItems().length;
-      const badgeEl = document.getElementById("fhudPendingBadge");
-      if (badgeEl) badgeEl.textContent = String(pendingCount);
 
-      // همگام‌سازی خودکار با پل بومی اندروید (در صورت تبدیل به APK)
       if (window.RiskGuardNative && typeof window.RiskGuardNative.updateOverlayState === "function") {
         try {
           window.RiskGuardNative.updateOverlayState(
@@ -2155,35 +2064,13 @@
       }
     }
 
-    function onFloatingSymbolChange() {
-      const fhudSel = document.getElementById("fhudSymbolSelect");
-      if (!fhudSel) return;
-      selectSymbol(fhudSel.value);
-    }
-
-    function toggleFloatingHudCollapse() {
-      const root = document.getElementById("floatingHudRoot");
-      const arrow = document.getElementById("floatingHudArrow");
-      if (!root) return;
-      const collapsed = root.classList.toggle("collapsed");
-      if (arrow) arrow.textContent = collapsed ? "▶" : "◀";
-    }
-
     function toggleFloatingOverlay(forceVal = null) {
       state.floatingOverlayEnabled = typeof forceVal === "boolean" ? forceVal : !state.floatingOverlayEnabled;
       try {
         localStorage.setItem(OVERLAY_STATE_KEY, state.floatingOverlayEnabled ? "1" : "0");
       } catch (_) {}
 
-      const root = document.getElementById("floatingHudRoot");
       const btn = document.getElementById("floatingToggleBtn");
-      if (root) {
-        if (state.floatingOverlayEnabled) {
-          root.classList.remove("hidden-hud");
-        } else {
-          root.classList.add("hidden-hud");
-        }
-      }
       if (btn) {
         btn.classList.toggle("active-overlay", state.floatingOverlayEnabled);
         btn.innerHTML = `<span>پنجره شناور: ${state.floatingOverlayEnabled ? "روشن" : "خاموش"}</span>`;
@@ -2198,30 +2085,6 @@
           }
         } catch (_) {}
       }
-      syncFloatingHudData();
-    }
-
-    function bringAppToFront() {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      if (window.RiskGuardNative && typeof window.RiskGuardNative.openMainApp === "function") {
-        try {
-          window.RiskGuardNative.openMainApp();
-        } catch (_) {}
-      }
-    }
-
-    function openAppToPending() {
-      bringAppToFront();
-      const card = document.getElementById("pendingConfirmationsCard");
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-
-    async function triggerFloatingTrade(side) {
-      const fhudSel = document.getElementById("fhudSymbolSelect");
-      if (fhudSel && fhudSel.value) {
-        selectSymbol(fhudSel.value);
-      }
-      await triggerTradeOrder(side);
       syncFloatingHudData();
     }
 
@@ -2303,6 +2166,7 @@
       renderConfirmationsUI(preferred);
       updateHeaderAndReport();
       if (verbose) {
+        openCardDrawer("card-logs");
         showOutput({
           tracked_ids: ids.length,
           pending_count: pendingItems.length,
@@ -2446,6 +2310,7 @@
 
     async function triggerTradeOrder(side) {
       if (state.isLocked) {
+        openCardDrawer("card-logs");
         showOutput({ blocked: true, reason: "حساب در حالت قفل روزانه است." });
         return;
       }
@@ -2489,8 +2354,10 @@
         }
         renderConfirmationsUI(newId);
         updateHeaderAndReport();
+        openCardDrawer("pendingConfirmationsCard");
         showOutput({ order_created: res });
       } catch (e) {
+        openCardDrawer("card-logs");
         showOutput({ error: true, details: e });
       }
     }
@@ -2498,6 +2365,7 @@
     async function submitDecision(decision) {
       const confId = document.getElementById("confId").value.trim();
       if (!confId) {
+        openCardDrawer("card-logs");
         showOutput({ error: true, message: "ابتدا یک درخواست بساز یا شناسه confirmation_id را وارد کن." });
         return;
       }
@@ -2524,6 +2392,7 @@
         updateHeaderAndReport();
         showOutput({ sent: payload, response: res });
       } catch (e) {
+        openCardDrawer("card-logs");
         showOutput({ error: true, sent: payload, details: e });
       }
     }
@@ -2585,9 +2454,15 @@
         updateEaStatusFromPayload(res);
         renderTradesAndHistory();
         updateHeaderAndReport();
-        if (verbose) showOutput(res);
+        if (verbose) {
+          openCardDrawer("card-logs");
+          showOutput(res);
+        }
       } catch (e) {
-        if (verbose) showOutput({ error: true, details: e });
+        if (verbose) {
+          openCardDrawer("card-logs");
+          showOutput({ error: true, details: e });
+        }
       }
     }
 
@@ -2708,7 +2583,7 @@
                 <span class="${t.pnl >= 0 ? "pnl-pos" : "pnl-neg"}">${t.pnl >= 0 ? "+" : ""}$${t.pnl.toFixed(2)}</span>
               </div>
               <div class="note-box">
-                <input id="note-input-${t.key}" type="text" placeholder="ثبت نظر یا دلیل ورود..." value="${saved.replace(/"/g, "&quot;")}" />
+                <input id="note-input-${t.key}" type="text" placeholder="ثبت نظر یا دلیل ورود..." value="${saved.replace(/"/g, """)}" />
                 <button type="button" class="btn btn-secondary" onclick="saveTradeNote('${t.key}')">ثبت نظر</button>
               </div>
               ${saved ? `<div class="saved-note">نظر ثبت شده: ${saved}</div>` : ""}
@@ -2726,13 +2601,19 @@
         updateEaStatusFromPayload(res);
         await checkEaHeartbeatStatus();
         updateHeaderAndReport();
-        if (verbose) showOutput(res);
+        if (verbose) {
+          openCardDrawer("card-logs");
+          showOutput(res);
+        }
       } catch (e) {
         state.connected = false;
         state.eaActive = false;
         state.lastHealthText = "قطع ارتباط / خطا";
         updateHeaderAndReport();
-        if (verbose) showOutput({ error: true, details: e });
+        if (verbose) {
+          openCardDrawer("card-logs");
+          showOutput({ error: true, details: e });
+        }
       }
     }
 
@@ -2822,7 +2703,7 @@
               ? `<select id="ea-param-${idx}">${p.options
                   .map((opt) => `<option value="${opt}" ${p.value === opt ? "selected" : ""}>${opt}</option>`)
                   .join("")}</select>`
-              : `<input id="ea-param-${idx}" type="${p.type === "number" ? "number" : "text"}" step="${p.type === "number" ? "any" : ""}" dir="ltr" value="${String(p.value).replace(/"/g, "&quot;")}" />`;
+              : `<input id="ea-param-${idx}" type="${p.type === "number" ? "number" : "text"}" step="${p.type === "number" ? "any" : ""}" dir="ltr" value="${String(p.value).replace(/"/g, """)}" />`;
           return `
             <div class="param-cell">
               <label for="ea-param-${idx}">${p.labelFa}</label>
@@ -2834,24 +2715,118 @@
         .join("");
     }
 
-    function saveEaSettings() {
+    function castParamValue(p) {
+      if (p.value === "true") return true;
+      if (p.value === "false") return false;
+      if (p.type === "number") {
+        const num = Number(p.value);
+        return Number.isFinite(num) ? num : p.value;
+      }
+      return p.value;
+    }
+
+    async function saveEaSettings() {
       const params = getEaParams();
       params.forEach((p, idx) => {
         const el = document.getElementById(`ea-param-${idx}`);
         if (el) p.value = el.value.trim();
       });
       localStorage.setItem(EA_PARAMS_KEY, JSON.stringify(params));
-      const keyValMap = {};
+
+      const typedParamsMap = {};
       params.forEach((p) => {
-        keyValMap[p.key] = p.value;
+        typedParamsMap[p.key] = castParamValue(p);
       });
+
       syncFloatingHudData();
+      const cfg = getConnConfig();
+      const badge = document.getElementById("eaSyncBadge");
+      if (badge) badge.textContent = "در حال ارسال به ویندوز...";
+
+      const payload = {
+        ea_id: cfg.eaId,
+        source: "mobile_dashboard",
+        updated_at: new Date().toISOString(),
+        params: typedParamsMap
+      };
+
+      const candidateEndpoints = [
+        "/v1/ea/settings",
+        "/v1/ea/config",
+        "/v1/mobile/ea-settings"
+      ];
+
+      let sentOk = false;
+      let serverResp = null;
+      let lastErr = null;
+
+      for (const ep of candidateEndpoints) {
+        try {
+          serverResp = await apiFetch(ep, {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          sentOk = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+
+      if (badge) {
+        badge.textContent = sentOk ? "همگام شد با ویندوز ✓" : "ذخیره محلی (خطای سرور)";
+      }
+
+      openCardDrawer("card-logs");
       showOutput({
-        ok: true,
-        message: "پارامترهای اکسپرت ذخیره شدند.",
-        saved_count: params.length,
-        params: keyValMap
+        ok: sentOk,
+        message: sentOk
+          ? "تنظیمات ذخیره شد و برای اکسپرت ویندوز ارسال گردید."
+          : "تنظیمات در گوشی ذخیره شد اما سرور پاسخ نداد.",
+        ea_id: cfg.eaId,
+        server_response: serverResp || lastErr,
+        params: typedParamsMap
       });
+    }
+
+    async function loadEaSettingsFromServer(verbose = false) {
+      const cfg = getConnConfig();
+      const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}` : "";
+      const candidateEndpoints = [
+        `/v1/ea/settings${q}`,
+        `/v1/ea/config${q}`,
+        `/v1/mobile/ea-settings${q}`
+      ];
+
+      for (const ep of candidateEndpoints) {
+        try {
+          const data = await apiFetch(ep);
+          const remoteParams = data.params || data.settings || data;
+          if (remoteParams && typeof remoteParams === "object") {
+            const current = getEaParams();
+            current.forEach((p) => {
+              if (remoteParams[p.key] !== undefined) {
+                p.value = String(remoteParams[p.key]);
+              }
+            });
+            localStorage.setItem(EA_PARAMS_KEY, JSON.stringify(current));
+            renderEaParams();
+            syncFloatingHudData();
+            const badge = document.getElementById("eaSyncBadge");
+            if (badge) badge.textContent = "دریافت شد از ویندوز ✓";
+            if (verbose) {
+              openCardDrawer("card-logs");
+              showOutput({ ok: true, message: "تنظیمات فعلی از اکسپرت ویندوز دریافت شد.", data });
+            }
+            return;
+          }
+        } catch (_) {}
+      }
+
+      if (verbose) {
+        openCardDrawer("card-logs");
+        showOutput({ ok: false, message: "دریافت تنظیمات از سرور انجام نشد؛ مقادیر محلی نمایش داده می‌شوند." });
+      }
     }
 
     function resetEaSettings() {
@@ -2865,8 +2840,9 @@
       const params = getEaParams();
       const keyValMap = {};
       params.forEach((p) => {
-        keyValMap[p.key] = p.value;
+        keyValMap[p.key] = castParamValue(p);
       });
+      openCardDrawer("card-logs");
       showOutput({
         ok: true,
         connection: getConnConfig(),
@@ -2882,6 +2858,7 @@
       await checkHealth(false);
       await syncConfirmationsFromServer(false);
       await loadTradesAndHistory(false);
+      await loadEaSettingsFromServer(false);
     }
 
     loadConnectionConfig();
