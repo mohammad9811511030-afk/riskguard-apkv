@@ -984,11 +984,6 @@
       margin: 0;
       max-height: 240px;
     }
-
-    /* پنهان کردن پنجره شناور تکراری داخل صفحه اصلی (نسخه اندروید روی کل صفحه می‌آید) */
-    .floating-hud-root {
-      display: none !important;
-    }
   </style>
 </head>
 <body>
@@ -1331,7 +1326,7 @@
         </div>
       </section>
 
-      <!-- ردیف ۷: تنظیمات فارسی اکسپرت (با آیکون گرافیکی و همگام‌سازی زنده با اکسپرت ویندوز) -->
+      <!-- ردیف ۷: تنظیمات فارسی اکسپرت -->
       <section class="card" id="card-ea-settings">
         <div class="card-header" onclick="toggleCardDrawer('card-ea-settings', event)">
           <div class="card-title-wrap">
@@ -2533,7 +2528,6 @@
           Object.assign(state.symbolTradeCounts, res.symbol_trades);
         }
 
-        // ثبت خودکار حجم آخرین معامله هر سمبل به عنوان حجم پیش‌فرض همان سمبل
         const seenLatestLotForSym = new Set();
         for (const tr of state.tradesHistory) {
           if (!seenLatestLotForSym.has(tr.symbol)) {
@@ -2685,7 +2679,7 @@
                 <span class="${t.pnl >= 0 ? "pnl-pos" : "pnl-neg"}">${t.pnl >= 0 ? "+" : ""}$${t.pnl.toFixed(2)}</span>
               </div>
               <div class="note-box">
-                <input id="note-input-${t.key}" type="text" placeholder="ثبت نظر یا دلیل ورود..." value="${saved.replace(/"/g, """)}" />
+                <input id="note-input-${t.key}" type="text" placeholder="ثبت نظر یا دلیل ورود..." value="${saved.replace(/"/g, "&quot;")}" />
                 <button type="button" class="btn btn-secondary" onclick="saveTradeNote('${t.key}')">ثبت نظر</button>
               </div>
               ${saved ? `<div class="saved-note">نظر ثبت شده: ${saved}</div>` : ""}
@@ -2805,7 +2799,7 @@
               ? `<select id="ea-param-${idx}">${p.options
                   .map((opt) => `<option value="${opt}" ${p.value === opt ? "selected" : ""}>${opt}</option>`)
                   .join("")}</select>`
-              : `<input id="ea-param-${idx}" type="${p.type === "number" ? "number" : "text"}" step="${p.type === "number" ? "any" : ""}" dir="ltr" value="${String(p.value).replace(/"/g, """)}" />`;
+              : `<input id="ea-param-${idx}" type="${p.type === "number" ? "number" : "text"}" step="${p.type === "number" ? "any" : ""}" dir="ltr" value="${String(p.value).replace(/"/g, "&quot;")}" />`;
           return `
             <div class="param-cell">
               <label for="ea-param-${idx}">${p.labelFa}</label>
