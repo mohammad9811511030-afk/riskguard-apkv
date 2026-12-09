@@ -27,7 +27,7 @@
       --radius-lg: 18px;
       --radius-md: 12px;
       --radius-sm: 9px;
-      --transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      --transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * {
@@ -37,7 +37,7 @@
     @keyframes cardEntrance {
       from {
         opacity: 0;
-        transform: translateY(12px) scale(0.99);
+        transform: translateY(10px) scale(0.99);
       }
       to {
         opacity: 1;
@@ -81,7 +81,7 @@
       padding: 16px;
       box-shadow: var(--shadow-card);
       margin-bottom: 16px;
-      animation: cardEntrance 0.35s ease both;
+      animation: cardEntrance 0.3s ease both;
     }
 
     .brand-row {
@@ -221,9 +221,10 @@
 
     .status-pill.locked,
     .status-pill.ea-offline {
-      background: rgba(244, 63, 94, 0.16);
+      background: rgba(244, 63, 94, 0.18);
       color: #fb7185;
-      border-color: rgba(244, 63, 94, 0.4);
+      border-color: rgba(244, 63, 94, 0.45);
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.12);
     }
 
     .status-pill.ea-warn {
@@ -301,7 +302,7 @@
       height: 100%;
       background: linear-gradient(90deg, var(--accent-blue), var(--accent-amber));
       border-radius: 999px;
-      transition: width 0.35s ease;
+      transition: width 0.25s ease;
     }
 
     .cards-grid {
@@ -323,7 +324,7 @@
       padding: 14px 16px;
       box-shadow: var(--shadow-card);
       transition: var(--transition);
-      animation: cardEntrance 0.4s ease both;
+      animation: cardEntrance 0.32s ease both;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -361,7 +362,7 @@
 
     .card.is-open .card-body-drawer {
       display: flex;
-      animation: cardEntrance 0.25s ease both;
+      animation: cardEntrance 0.2s ease both;
     }
 
     .drawer-chevron {
@@ -373,7 +374,7 @@
       color: var(--accent-blue);
       display: grid;
       place-items: center;
-      transition: transform 0.22s ease, background-color 0.22s ease;
+      transition: transform 0.2s ease, background-color 0.2s ease;
       flex-shrink: 0;
     }
 
@@ -1008,12 +1009,12 @@
           </span>
           <span id="lockPill" class="status-pill unlocked">
             <span class="dot"></span>
-            <span id="lockPillText">وضعیت قفل: باز</span>
+            <span id="lockPillText">وضعیت: باز</span>
           </span>
           <button type="button" id="floatingToggleBtn" class="btn btn-overlay-toggle" onclick="toggleFloatingOverlay()">
             <span>پنجره شناور: خاموش</span>
           </button>
-          <button type="button" class="btn btn-primary" onclick="refreshAllData()">به‌روزرسانی کامل</button>
+          <button type="button" id="btnRefreshAll" class="btn btn-primary" onclick="refreshAllData(true)">به‌روزرسانی سریع</button>
         </div>
       </div>
 
@@ -1151,7 +1152,7 @@
           </div>
           <div class="header-actions">
             <span class="badge-count" id="pendingBadge">0 درخواست</span>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); syncConfirmationsFromServer(true)">همگام‌سازی</button>
+            <button type="button" id="btnSyncConf" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); syncConfirmationsFromServer(true)">همگام‌سازی</button>
             <span class="drawer-chevron" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
@@ -1208,7 +1209,7 @@
         </div>
       </section>
 
-      <section class="card" id="card-history">
+      <section class="card is-open" id="card-history">
         <div class="card-header" onclick="toggleCardDrawer('card-history', event)">
           <div class="card-title-wrap">
             <div class="icon-chip" aria-hidden="true">
@@ -1221,7 +1222,7 @@
             <h2 class="card-title">تاریخچه معاملات و سود و زیان روزانه</h2>
           </div>
           <div class="header-actions">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadTradesAndHistory(true)">همگام‌سازی</button>
+            <button type="button" id="btnSyncHistory" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadTradesAndHistory(true)">همگام‌سازی سریع</button>
             <span class="drawer-chevron" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
@@ -1231,17 +1232,19 @@
         <div class="card-body-drawer">
           <div class="stats-mini-grid">
             <div class="mini-stat"><span>سود / زیان روزانه</span><strong id="repDailyPnl">$0.00</strong></div>
-            <div class="mini-stat"><span>تعداد معاملات ثبت شده</span><strong id="repTradesCount">0</strong></div>
+            <div class="mini-stat"><span>تعداد معاملات</span><strong id="repTradesCount">0</strong></div>
             <div class="mini-stat"><span>نرخ برد (Win Rate)</span><strong id="repWinRate">0%</strong></div>
-            <div class="mini-stat"><span>باخت پیاپی فعلی</span><strong id="repConsecLoss">0 / 3</strong></div>
+            <div class="mini-stat"><span>باخت پیاپی</span><strong id="repConsecLoss">0 / 3</strong></div>
           </div>
 
           <div class="chart-box">
-            <svg id="pnlChartSvg" viewBox="0 0 600 140" width="100%" height="135" role="img" aria-label="نمودار سود و زیان معاملات">
-              <line x1="20" y1="115" x2="580" y2="115" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 4"></line>
-              <line x1="20" y1="70" x2="580" y2="70" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"></line>
-              <line x1="20" y1="25" x2="580" y2="25" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 4"></line>
-              <polyline id="pnlLine" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="20,90 580,90"></polyline>
+            <svg id="pnlChartSvg" viewBox="0 0 600 140" width="100%" height="140" role="img" aria-label="نمودار سود و زیان معاملات">
+              <line x1="24" y1="118" x2="576" y2="118" stroke="rgba(148,163,184,0.2)" stroke-dasharray="4 4"></line>
+              <line id="pnlZeroLine" x1="24" y1="72" x2="576" y2="72" stroke="rgba(148,163,184,0.34)" stroke-dasharray="3 3"></line>
+              <line x1="24" y1="24" x2="576" y2="24" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4"></line>
+              <polygon id="pnlArea" fill="rgba(56,189,248,0.12)" points="24,72 576,72 576,72 24,72"></polygon>
+              <polyline id="pnlLine" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="24,72 576,72"></polyline>
+              <g id="pnlDots"></g>
             </svg>
           </div>
 
@@ -1264,7 +1267,7 @@
         </div>
       </section>
 
-      <section class="card" id="card-active-trades">
+      <section class="card is-open" id="card-active-trades">
         <div class="card-header" onclick="toggleCardDrawer('card-active-trades', event)">
           <div class="card-title-wrap">
             <div class="icon-chip" aria-hidden="true">
@@ -1276,7 +1279,7 @@
             <h2 class="card-title">معاملات فعال و ثبت نظر</h2>
           </div>
           <div class="header-actions">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadTradesAndHistory(true)">به‌روزرسانی</button>
+            <button type="button" id="btnRefreshActive" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadTradesAndHistory(true)">به‌روزرسانی سریع</button>
             <span class="drawer-chevron" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
@@ -1445,6 +1448,21 @@
       if (el && !el.classList.contains("is-open")) {
         el.classList.add("is-open");
       }
+    }
+
+    function pulseButtonLabel(btnId, busyText, doneText = "بروز شد ✓") {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      const orig = btn.dataset.origLabel || btn.textContent;
+      btn.dataset.origLabel = orig;
+      btn.textContent = busyText;
+      clearTimeout(btn._pulseTimer);
+      btn._pulseTimer = setTimeout(() => {
+        btn.textContent = doneText;
+        btn._pulseTimer = setTimeout(() => {
+          btn.textContent = orig;
+        }, 900);
+      }, 220);
     }
 
     const BROKER_OFFSET_KEY = "rg_broker_clock_offset_hours_v1";
@@ -1900,7 +1918,6 @@
       eaActive: false,
       eaLastHeartbeat: null,
       lastGoodEaSeenAt: 0,
-      eaStatusText: "اکسپرت: در حال بررسی...",
       isLocked: false,
       lockReason: "",
       balance: null,
@@ -1936,7 +1953,7 @@
     function saveConnectionConfig() {
       localStorage.setItem(CFG_KEY, JSON.stringify(getConnConfig()));
       showOutput({ ok: true, message: "تنظیمات اتصال ذخیره شد." });
-      refreshAllData();
+      refreshAllData(true);
     }
 
     function loadConnectionConfig() {
@@ -1949,22 +1966,102 @@
       } catch (_) {}
     }
 
-    async function apiFetch(path, options = {}) {
+    async function apiFetch(path, options = {}, timeoutMs = 2000) {
       const cfg = getConnConfig();
       const headers = Object.assign(
         { "Content-Type": "application/json", "X-API-Key": cfg.apiKey },
         options.headers || {}
       );
-      const res = await fetch(cfg.baseUrl + path, Object.assign({}, options, { headers }));
-      const rawText = await res.text();
-      let parsed;
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
-        parsed = JSON.parse(rawText);
-      } catch (_) {
-        parsed = { raw: rawText };
+        const res = await fetch(
+          cfg.baseUrl + path,
+          Object.assign({}, options, {
+            headers,
+            signal: controller ? controller.signal : undefined
+          })
+        );
+        const rawText = await res.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (_) {
+          parsed = { raw: rawText };
+        }
+        if (!res.ok) throw { status: res.status, body: parsed };
+        return parsed;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-      if (!res.ok) throw { status: res.status, body: parsed };
-      return parsed;
+    }
+
+    function extractLockStateFromPayload(res) {
+      if (!res || typeof res !== "object") return;
+      const root = res.risk_state || res.daily_risk || res.lock_state || res.status_data || res;
+
+      const boolCandidates = [
+        root.daily_locked,
+        root.is_locked,
+        root.locked,
+        root.lock_active,
+        root.daily_loss_breached,
+        root.daily_limit_breached,
+        root.trading_locked,
+        res.daily_locked,
+        res.is_locked,
+        res.locked,
+        res.daily_loss_breached
+      ];
+
+      let explicitLock = null;
+      for (const b of boolCandidates) {
+        if (typeof b === "boolean") {
+          explicitLock = b;
+          if (b === true) break;
+        }
+      }
+
+      const strCandidates = [
+        root.lock_status,
+        root.status,
+        res.lock_status
+      ].filter((x) => typeof x === "string");
+
+      for (const s of strCandidates) {
+        const low = s.toLowerCase();
+        if (low === "locked" || low === "lock") {
+          explicitLock = true;
+          break;
+        }
+        if (low === "unlocked" || low === "open" || low === "free") {
+          if (explicitLock === null) explicitLock = false;
+        }
+      }
+
+      const reasonCandidate =
+        root.lock_reason ||
+        root.daily_lock_reason ||
+        root.reason ||
+        res.lock_reason ||
+        "";
+      if (typeof reasonCandidate === "string" && reasonCandidate.trim()) {
+        state.lockReason = reasonCandidate.trim();
+      }
+
+      const lossExceeded =
+        (state.riskMax > 0 && state.riskUsed >= state.riskMax) ||
+        (state.riskMax > 0 && state.dailyPnl <= -Math.abs(state.riskMax));
+
+      if (explicitLock === true || lossExceeded) {
+        state.isLocked = true;
+        if (!state.lockReason) {
+          state.lockReason = "نقض حد زیان روزانه";
+        }
+      } else if (explicitLock === false) {
+        state.isLocked = false;
+        state.lockReason = "";
+      }
     }
 
     function getTrackedIds() {
@@ -2211,12 +2308,18 @@
     }
 
     async function syncConfirmationsFromServer(verbose = false) {
+      if (verbose) pulseButtonLabel("btnSyncConf", "در حال همگام‌سازی...");
       const cfg = getConnConfig();
       const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}` : "";
       let serverPendingIds = [];
       try {
         const pendingRes = await apiFetch(`/v1/confirmations/pending${q}`);
-        const serverItems = Array.isArray(pendingRes.items) ? pendingRes.items : [];
+        extractLockStateFromPayload(pendingRes);
+        const serverItems = Array.isArray(pendingRes.items)
+          ? pendingRes.items
+          : Array.isArray(pendingRes.confirmations)
+          ? pendingRes.confirmations
+          : [];
         for (const rawItem of serverItems) {
           const cid = rawItem.confirmation_id || rawItem.id;
           if (!cid) continue;
@@ -2229,16 +2332,17 @@
         }
       } catch (_) {}
 
-      const ids = getTrackedIds();
-      const results = [];
-      for (const id of ids) {
-        try {
-          const item = await fetchSingleConfirmation(id);
-          if (item) results.push(item);
-        } catch (_) {
-          if (state.confirmationsMap[id]) results.push(state.confirmationsMap[id]);
-        }
-      }
+      const ids = getTrackedIds().slice(0, 12);
+      const fetchedList = await Promise.all(
+        ids.map(async (id) => {
+          try {
+            return await fetchSingleConfirmation(id);
+          } catch (_) {
+            return state.confirmationsMap[id] || null;
+          }
+        })
+      );
+      const results = fetchedList.filter(Boolean);
 
       const pendingItems = results.filter((x) => x.status === "pending");
       const currentInputId = document.getElementById("confId").value.trim();
@@ -2394,8 +2498,9 @@
 
     async function triggerTradeOrder(side) {
       if (state.isLocked) {
+        updateHeaderAndReport();
         openCardDrawer("card-logs");
-        showOutput({ blocked: true, reason: "حساب در حالت قفل روزانه است." });
+        showOutput({ blocked: true, status: "قفل", reason: state.lockReason || "زیان روزانه نقض شده و حساب قفل است." });
         return;
       }
       const cfg = getConnConfig();
@@ -2500,31 +2605,69 @@
     }
 
     function mapTradeRow(row, idx) {
-      const pnlVal = Number(row.profit ?? row.pnl ?? row.realized_pnl ?? 0);
-      const sym = String(row.symbol || "XAUUSD").toUpperCase();
+      const pnlRaw = row.profit ?? row.pnl ?? row.realized_pnl ?? row.net_profit ?? row.floating_pnl ?? 0;
+      const pnlVal = Number(pnlRaw);
+      const sym = String(row.symbol || row.pair || "XAUUSD").toUpperCase();
+      const rawSide = String(row.side || row.direction || row.type || "buy").toLowerCase();
+      const side = rawSide.includes("sell") || rawSide.includes("short") ? "sell" : "buy";
+      const statusStr = String(row.status || row.state || "").toLowerCase();
+      const isOpen =
+        Boolean(row.is_open) ||
+        Boolean(row.open) ||
+        statusStr === "open" ||
+        statusStr === "active" ||
+        statusStr === "باز";
+
       return {
-        key: String(row.deal_ticket || row.ticket || row.position_id || row.id || idx + 1),
+        key: String(row.deal_ticket || row.ticket || row.position_id || row.order_id || row.id || idx + 1),
         symbol: sym,
-        side: String(row.side || row.direction || "buy").toLowerCase(),
-        volume: row.volume ?? row.lot ?? 0.01,
-        price: row.price ?? row.open_price ?? "--",
+        side,
+        volume: row.volume ?? row.lot ?? row.lots ?? 0.01,
+        price: row.price ?? row.open_price ?? row.entry_price ?? "--",
         pnl: Number.isFinite(pnlVal) ? pnlVal : 0,
-        isOpen: Boolean(row.is_open),
-        status: row.status || (row.is_open ? "باز" : "ثبت شده")
+        isOpen,
+        status: row.status || (isOpen ? "باز" : "بسته شده")
       };
     }
 
+    function extractRowsArray(res, keys) {
+      if (Array.isArray(res)) return res;
+      if (!res || typeof res !== "object") return [];
+      for (const k of keys) {
+        if (Array.isArray(res[k])) return res[k];
+      }
+      if (res.data && typeof res.data === "object") {
+        for (const k of keys) {
+          if (Array.isArray(res.data[k])) return res.data[k];
+        }
+        if (Array.isArray(res.data)) return res.data;
+      }
+      return [];
+    }
+
     async function loadTradesAndHistory(verbose = false) {
+      if (verbose) {
+        pulseButtonLabel("btnSyncHistory", "در حال بروزرسانی...");
+        pulseButtonLabel("btnRefreshActive", "در حال بروزرسانی...");
+      }
       const cfg = getConnConfig();
-      const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}&limit=30` : "?limit=30";
+      const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}&limit=50` : "?limit=50";
+
       try {
         const res = await apiFetch(`/v1/mobile/manual-trades${q}`);
         state.connected = true;
         state.lastGoodConnSeenAt = Date.now();
         state.lastHealthText = "سالم و متصل";
 
-        const rawItems = Array.isArray(res.items) ? res.items : Array.isArray(res) ? res : [];
-        const rawActive = Array.isArray(res.active_trades) ? res.active_trades : null;
+        const rawItems = extractRowsArray(res, ["items", "trades", "history", "deals", "records"]);
+        const rawActive = Array.isArray(res.active_trades)
+          ? res.active_trades
+          : Array.isArray(res.open_trades)
+          ? res.open_trades
+          : Array.isArray(res.positions)
+          ? res.positions
+          : null;
+
         const countsBySym = {};
 
         state.tradesHistory = rawItems.map((row, idx) => {
@@ -2534,8 +2677,20 @@
         });
 
         state.activeTrades = rawActive
-          ? rawActive.map((row, idx) => mapTradeRow(row, idx))
+          ? rawActive.map((row, idx) => {
+              const m = mapTradeRow(row, idx);
+              m.isOpen = true;
+              return m;
+            })
           : state.tradesHistory.filter((t) => t.isOpen);
+
+        if (!state.activeTrades.length && Array.isArray(res.open_positions)) {
+          state.activeTrades = res.open_positions.map((row, idx) => {
+            const m = mapTradeRow(row, idx);
+            m.isOpen = true;
+            return m;
+          });
+        }
 
         state.symbolTradeCounts = countsBySym;
         if (res.symbol_trades && typeof res.symbol_trades === "object") {
@@ -2551,34 +2706,56 @@
         }
 
         const totalPnl = state.tradesHistory.reduce((acc, t) => acc + t.pnl, 0);
-        state.dailyPnl = typeof res.daily_pnl === "number" ? res.daily_pnl : totalPnl;
-        if (typeof res.risk_used === "number") state.riskUsed = res.risk_used;
-        if (typeof res.risk_max === "number") state.riskMax = res.risk_max;
-        if (typeof res.daily_locked === "boolean") {
-          state.isLocked = res.daily_locked || (state.riskMax > 0 && state.riskUsed >= state.riskMax);
-        } else if (state.riskMax > 0 && state.riskUsed >= state.riskMax) {
-          state.isLocked = true;
-        }
-        if (typeof res.lock_reason === "string" && res.lock_reason) {
-          state.lockReason = res.lock_reason;
-        } else if (state.isLocked && !state.lockReason) {
-          state.lockReason = "نقض حد زیان روزانه";
-        }
-        if (typeof res.balance === "number") state.balance = res.balance;
-        if (typeof res.equity === "number") state.equity = res.equity;
-        if (typeof res.daily_trades_used === "number") state.dailyTradesUsed = res.daily_trades_used;
-        if (typeof res.daily_trades_max === "number") state.dailyTradesMax = res.daily_trades_max;
-        if (typeof res.consecutive_losses === "number") state.consecLosses = res.consecutive_losses;
-        state.winRate = typeof res.win_rate === "number" ? res.win_rate : null;
+        const apiDailyPnl = Number(res.daily_pnl ?? res.today_pnl ?? res.realized_pnl);
+        state.dailyPnl = Number.isFinite(apiDailyPnl) ? apiDailyPnl : totalPnl;
 
+        const apiRiskUsed = Number(res.risk_used ?? res.daily_loss_used ?? res.loss_used);
+        if (Number.isFinite(apiRiskUsed)) {
+          state.riskUsed = Math.max(0, apiRiskUsed);
+        } else if (state.dailyPnl < 0) {
+          state.riskUsed = Math.max(state.riskUsed, Math.abs(state.dailyPnl));
+        }
+
+        const apiRiskMax = Number(res.risk_max ?? res.daily_loss_limit ?? res.daily_loss_money);
+        if (Number.isFinite(apiRiskMax) && apiRiskMax > 0) state.riskMax = apiRiskMax;
+
+        const apiBal = Number(res.balance);
+        if (Number.isFinite(apiBal)) state.balance = apiBal;
+
+        const apiEq = Number(res.equity);
+        if (Number.isFinite(apiEq)) state.equity = apiEq;
+
+        const apiTradesUsed = Number(res.daily_trades_used ?? res.trades_count);
+        if (Number.isFinite(apiTradesUsed)) {
+          state.dailyTradesUsed = apiTradesUsed;
+        } else if (state.tradesHistory.length) {
+          state.dailyTradesUsed = state.tradesHistory.length;
+        }
+
+        const apiTradesMax = Number(res.daily_trades_max ?? res.max_trades_per_day);
+        if (Number.isFinite(apiTradesMax) && apiTradesMax > 0) state.dailyTradesMax = apiTradesMax;
+
+        const apiConsec = Number(res.consecutive_losses ?? res.consec_losses);
+        if (Number.isFinite(apiConsec)) state.consecLosses = apiConsec;
+
+        const apiMaxConsec = Number(res.max_consecutive_losses ?? res.max_consec_losses);
+        if (Number.isFinite(apiMaxConsec) && apiMaxConsec > 0) state.maxConsecLosses = apiMaxConsec;
+
+        const apiWinRate = Number(res.win_rate);
+        state.winRate = Number.isFinite(apiWinRate) ? apiWinRate : null;
+
+        extractLockStateFromPayload(res);
         updateEaStatusFromPayload(res);
         renderTradesAndHistory();
         updateHeaderAndReport();
+
         if (verbose) {
           openCardDrawer("card-logs");
           showOutput(res);
         }
       } catch (e) {
+        renderTradesAndHistory();
+        updateHeaderAndReport();
         if (verbose) {
           openCardDrawer("card-logs");
           showOutput({ error: true, details: e });
@@ -2589,7 +2766,7 @@
     function updateEaStatusFromPayload(res) {
       if (!res || typeof res !== "object") return;
       const now = Date.now();
-      const hbRaw = res.last_heartbeat || res.ea_last_heartbeat || res.heartbeat_at || res.timestamp;
+      const hbRaw = res.last_heartbeat || res.ea_last_heartbeat || res.heartbeat_at;
       if (hbRaw) {
         const ts = typeof hbRaw === "number" ? (hbRaw < 1e12 ? hbRaw * 1000 : hbRaw) : Date.parse(hbRaw);
         if (Number.isFinite(ts)) {
@@ -2605,9 +2782,7 @@
       } else if (typeof res.online === "boolean") {
         explicitActive = res.online;
       } else if (state.eaLastHeartbeat) {
-        explicitActive = now - state.eaLastHeartbeat <= 45000;
-      } else if (typeof res.balance === "number" || typeof res.equity === "number") {
-        explicitActive = true;
+        explicitActive = now - state.eaLastHeartbeat <= 20000;
       }
 
       if (explicitActive === true) {
@@ -2623,30 +2798,19 @@
     async function checkEaHeartbeatStatus() {
       const cfg = getConnConfig();
       const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}` : "";
-      const candidatePaths = [
-        `/v1/ea/status${q}`,
-        `/v1/heartbeat${q}`
-      ];
       let gotAnyResponse = false;
 
-      for (const p of candidatePaths) {
-        try {
-          const data = await apiFetch(p);
-          gotAnyResponse = true;
-          updateEaStatusFromPayload(data);
-          if (typeof data.daily_locked === "boolean") {
-            state.isLocked = data.daily_locked || (state.riskMax > 0 && state.riskUsed >= state.riskMax);
-          }
-          if (typeof data.lock_reason === "string" && data.lock_reason) {
-            state.lockReason = data.lock_reason;
-          }
-          return;
-        } catch (_) {}
-      }
+      try {
+        const data = await apiFetch(`/v1/ea/status${q}`);
+        gotAnyResponse = true;
+        updateEaStatusFromPayload(data);
+        extractLockStateFromPayload(data);
+        return;
+      } catch (_) {}
 
       if (!gotAnyResponse) {
         const now = Date.now();
-        if (state.eaLastHeartbeat && now - state.eaLastHeartbeat <= 45000) {
+        if (state.eaLastHeartbeat && now - state.eaLastHeartbeat <= 20000) {
           state.eaActive = true;
         } else if (state.lastGoodEaSeenAt && now - state.lastGoodEaSeenAt <= EA_GRACE_MS) {
           state.eaActive = true;
@@ -2659,10 +2823,17 @@
     function renderTradesAndHistory() {
       const notes = getNotesMap();
       const trades = state.tradesHistory;
+
+      const computedDailyPnl = trades.length
+        ? (typeof state.dailyPnl === "number" && Number.isFinite(state.dailyPnl) ? state.dailyPnl : trades.reduce((a, b) => a + b.pnl, 0))
+        : (Number(state.dailyPnl) || 0);
+
       const dailyEl = document.getElementById("repDailyPnl");
-      dailyEl.textContent = `${state.dailyPnl >= 0 ? "+" : ""}$${state.dailyPnl.toFixed(2)}`;
-      dailyEl.className = state.dailyPnl >= 0 ? "pnl-pos" : "pnl-neg";
-      document.getElementById("repTradesCount").textContent = String(trades.length);
+      dailyEl.textContent = `${computedDailyPnl >= 0 ? "+" : ""}$${computedDailyPnl.toFixed(2)}`;
+      dailyEl.className = computedDailyPnl >= 0 ? "pnl-pos" : "pnl-neg";
+
+      const tradesCountDisplay = trades.length || Number(state.dailyTradesUsed) || 0;
+      document.getElementById("repTradesCount").textContent = String(tradesCountDisplay);
 
       let winRate = state.winRate;
       if (winRate === null) {
@@ -2677,20 +2848,47 @@
       const pointsSource = chronological.length
         ? chronological.reduce((arr, t, i) => {
             const prev = i ? arr[i - 1] : 0;
-            arr.push(prev + t.pnl);
+            arr.push(Number((prev + t.pnl).toFixed(2)));
             return arr;
-          }, [])
-        : [0, state.dailyPnl];
+          }, [0])
+        : [0, computedDailyPnl];
 
       const minV = Math.min(0, ...pointsSource);
-      const maxV = Math.max(1, ...pointsSource);
-      const span = Math.max(1, maxV - minV);
+      const maxV = Math.max(0, ...pointsSource);
+      const span = Math.max(0.01, maxV - minV);
+
+      const zeroY = 118 - ((0 - minV) / span) * 94;
+      const zeroLine = document.getElementById("pnlZeroLine");
+      if (zeroLine) {
+        zeroLine.setAttribute("y1", zeroY.toFixed(1));
+        zeroLine.setAttribute("y2", zeroY.toFixed(1));
+      }
+
       const coords = pointsSource.map((v, idx) => {
-        const x = pointsSource.length === 1 ? 300 : 20 + (idx / (pointsSource.length - 1)) * 560;
-        const y = 115 - ((v - minV) / span) * 85;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
+        const x = pointsSource.length <= 1 ? 300 : 24 + (idx / (pointsSource.length - 1)) * 552;
+        const y = 118 - ((v - minV) / span) * 94;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), val: v };
       });
-      document.getElementById("pnlLine").setAttribute("points", coords.join(" "));
+
+      const polyStr = coords.map((pt) => `${pt.x},${pt.y}`).join(" ");
+      document.getElementById("pnlLine").setAttribute("points", polyStr);
+
+      const areaEl = document.getElementById("pnlArea");
+      if (areaEl && coords.length) {
+        const firstX = coords[0].x;
+        const lastX = coords[coords.length - 1].x;
+        areaEl.setAttribute("points", `${polyStr} ${lastX},${zeroY.toFixed(1)} ${firstX},${zeroY.toFixed(1)}`);
+      }
+
+      const dotsGroup = document.getElementById("pnlDots");
+      if (dotsGroup) {
+        dotsGroup.innerHTML = coords
+          .map((pt) => {
+            const fillCol = pt.val >= 0 ? "#34d399" : "#fb7185";
+            return `<circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="${fillCol}" stroke="#0b121f" stroke-width="1.2"><title>تجمعی: $${pt.val.toFixed(2)}</title></circle>`;
+          })
+          .join("");
+      }
 
       const tbody = document.getElementById("historyTableBody");
       const lastThree = trades.slice(0, 3);
@@ -2718,14 +2916,14 @@
       }
 
       const activeBox = document.getElementById("activeTradesContainer");
-      const activeSource = state.activeTrades.length ? state.activeTrades : trades;
+      const activeSource = state.activeTrades.length ? state.activeTrades : trades.filter((t) => t.isOpen);
       if (!activeSource.length) {
         activeBox.innerHTML = `<div style="color:var(--text-secondary); font-size:0.84rem;">معامله فعالی برای نمایش ثبت نشده است.</div>`;
         return;
       }
 
       activeBox.innerHTML = activeSource
-        .slice(0, 8)
+        .slice(0, 10)
         .map((t) => {
           const saved = notes[t.key] || "";
           return `
@@ -2756,6 +2954,7 @@
         state.lastGoodConnSeenAt = Date.now();
         state.lastHealthText = res.ok ? "سالم و متصل" : "پاسخ دریافت شد";
         updateEaStatusFromPayload(res);
+        extractLockStateFromPayload(res);
         await checkEaHeartbeatStatus();
         updateHeaderAndReport();
         if (verbose) {
@@ -2781,17 +2980,19 @@
 
     function updateHeaderAndReport() {
       const pendingCount = getPendingItems().length;
-      const riskExceeded = state.riskMax > 0 && state.riskUsed >= state.riskMax;
-      const effectivelyLocked = Boolean(state.isLocked || riskExceeded);
+      const lossBreached =
+        (state.riskMax > 0 && state.riskUsed >= state.riskMax) ||
+        (state.riskMax > 0 && state.dailyPnl <= -Math.abs(state.riskMax));
+      const effectivelyLocked = Boolean(state.isLocked || lossBreached);
 
       const pill = document.getElementById("lockPill");
       const pillText = document.getElementById("lockPillText");
       if (effectivelyLocked) {
         pill.className = "status-pill locked";
-        pillText.textContent = "وضعیت قفل: قفل فعال است";
+        pillText.textContent = "وضعیت: قفل";
       } else {
         pill.className = "status-pill unlocked";
-        pillText.textContent = "وضعیت قفل: باز";
+        pillText.textContent = "وضعیت: باز";
       }
 
       const eaPill = document.getElementById("eaStatusPill");
@@ -2820,9 +3021,13 @@
         (state.dailyTradesUsed / Math.max(1, state.dailyTradesMax)) * 100
       )}%`;
 
-      const riskRem = Math.max(0, state.riskMax - state.riskUsed);
-      const riskPct = Math.min(100, Math.round((state.riskUsed / Math.max(1, state.riskMax)) * 100));
-      document.getElementById("kpiRiskUsed").textContent = `$${state.riskUsed.toFixed(2)}`;
+      const effectiveRiskUsed = Math.max(
+        Number(state.riskUsed) || 0,
+        state.dailyPnl < 0 ? Math.abs(state.dailyPnl) : 0
+      );
+      const riskRem = Math.max(0, state.riskMax - effectiveRiskUsed);
+      const riskPct = Math.min(100, Math.round((effectiveRiskUsed / Math.max(1, state.riskMax)) * 100));
+      document.getElementById("kpiRiskUsed").textContent = `$${effectiveRiskUsed.toFixed(2)}`;
       document.getElementById("kpiRiskRem").textContent = `$${riskRem.toFixed(2)}`;
       document.getElementById("kpiRiskPct").textContent = `${riskPct}%`;
       document.getElementById("barRisk").style.width = `${riskPct}%`;
@@ -2831,8 +3036,8 @@
       const cfg = getConnConfig();
       const hbStr = state.eaLastHeartbeat ? formatTimeFa(state.eaLastHeartbeat) : "ثبت نشده";
       const lockStatusLabel = effectivelyLocked
-        ? `<strong style="color:#fb7185;">قفل شده (${state.lockReason || "نقض حد زیان روزانه"})</strong>`
-        : `<strong style="color:#34d399;">آزاد</strong>`;
+        ? `<strong style="color:#fb7185;">قفل (${state.lockReason || "نقض حد زیان روزانه"})</strong>`
+        : `<strong style="color:#34d399;">باز</strong>`;
 
       document.getElementById("fullReportBox").innerHTML = `
         <div>وضعیت اتصال سرور: <strong>${state.connected ? "متصل" : "نامشخص / قطع"}</strong> (${state.lastHealthText})</div>
@@ -2842,9 +3047,9 @@
         <div>وضعیت قفل روزانه: ${lockStatusLabel}</div>
         <div>درخواست‌های در انتظار تایید: <strong>${pendingCount}</strong></div>
         <div>معاملات باقی‌مانده امروز: <strong>${leftTrades}</strong> از <strong>${state.dailyTradesMax}</strong></div>
-        <div>ریسک مصرف شده / باقیمانده: <strong>$${state.riskUsed.toFixed(2)}</strong> / <strong>$${riskRem.toFixed(2)}</strong></div>
+        <div>ریسک مصرف شده / باقیمانده: <strong>$${effectiveRiskUsed.toFixed(2)}</strong> / <strong>$${riskRem.toFixed(2)}</strong></div>
         <div>باخت پیاپی فعلی: <strong>${state.consecLosses}</strong> از <strong>${state.maxConsecLosses}</strong></div>
-        <div>سود / زیان ثبت شده امروز: <strong>${state.dailyPnl >= 0 ? "+" : ""}$${state.dailyPnl.toFixed(2)}</strong></div>
+        <div>سود / زیان ثبت شده امروز: <strong>${state.dailyPnl >= 0 ? "+" : ""}$${Number(state.dailyPnl || 0).toFixed(2)}</strong></div>
       `;
       syncFloatingHudData();
     }
@@ -2921,8 +3126,7 @@
 
       const candidateEndpoints = [
         "/v1/ea/settings",
-        "/v1/ea/config",
-        "/v1/mobile/ea-settings"
+        "/v1/ea/config"
       ];
 
       let sentOk = false;
@@ -2963,15 +3167,14 @@
       const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}` : "";
       const candidateEndpoints = [
         `/v1/ea/settings${q}`,
-        `/v1/ea/config${q}`,
-        `/v1/mobile/ea-settings${q}`
+        `/v1/ea/config${q}`
       ];
 
       for (const ep of candidateEndpoints) {
         try {
           const data = await apiFetch(ep);
           const remoteParams = data.params || data.settings || data;
-          if (remoteParams && typeof remoteParams === "object") {
+          if (remoteParams && typeof remoteParams === "object" && Object.keys(remoteParams).length > 0) {
             const current = getEaParams();
             current.forEach((p) => {
               if (remoteParams[p.key] !== undefined) {
@@ -2985,7 +3188,7 @@
             if (badge) badge.textContent = "دریافت شد از ویندوز ✓";
             if (verbose) {
               openCardDrawer("card-logs");
-              showOutput({ ok: true, message: "تنظیمات فعلی از اکسپرت ویندوز دریافت شد.", data });
+              showOutput({ ok: true, message: "تنظیمات فعلی از سرور دریافت شد.", data });
             }
             return;
           }
@@ -3020,15 +3223,16 @@
       });
     }
 
-    async function refreshAllData() {
+    async function refreshAllData(verbosePulse = false) {
+      if (verbosePulse) pulseButtonLabel("btnRefreshAll", "در حال بروزرسانی...");
       renderSymbolChips();
       renderEaParams();
+      renderTradesAndHistory();
       updateHeaderAndReport();
-      await Promise.all([
+      await Promise.allSettled([
         checkHealth(false),
         syncConfirmationsFromServer(false),
-        loadTradesAndHistory(false),
-        loadEaSettingsFromServer(false)
+        loadTradesAndHistory(false)
       ]);
     }
 
@@ -3046,7 +3250,8 @@
       toggleFloatingOverlay(savedOverlay);
     } catch (_) {}
 
-    refreshAllData();
+    refreshAllData(false);
+    loadEaSettingsFromServer(false);
 
     loadRemindersState();
     setReminderMinutes(15);
@@ -3056,10 +3261,10 @@
       if (state.isPollingInFlight) return;
       state.isPollingInFlight = true;
       try {
-        await Promise.all([
+        await Promise.allSettled([
+          loadTradesAndHistory(false),
           syncConfirmationsFromServer(false),
-          checkHealth(false),
-          loadTradesAndHistory(false)
+          checkHealth(false)
         ]);
       } finally {
         state.isPollingInFlight = false;
