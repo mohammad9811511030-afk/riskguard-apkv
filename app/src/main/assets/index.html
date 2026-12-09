@@ -304,7 +304,6 @@
       transition: width 0.35s ease;
     }
 
-    /* چیدمان ردیفی (تک ستونه) و باز شدن زبانه در زیر هر ردیف */
     .cards-grid {
       display: flex;
       flex-direction: column;
@@ -1082,7 +1081,6 @@
     </header>
 
     <main class="cards-grid">
-      <!-- ردیف ۱: ثبت درخواست معامله -->
       <section class="card is-open" id="card-trade">
         <div class="card-header" onclick="toggleCardDrawer('card-trade', event)">
           <div class="card-title-wrap">
@@ -1140,7 +1138,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۲: درخواست‌های در انتظار تایید -->
       <section class="card" id="pendingConfirmationsCard">
         <div class="card-header" onclick="toggleCardDrawer('pendingConfirmationsCard', event)">
           <div class="card-title-wrap">
@@ -1190,7 +1187,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۳: گزارش جامع موارد مهم -->
       <section class="card" id="card-report">
         <div class="card-header" onclick="toggleCardDrawer('card-report', event)">
           <div class="card-title-wrap">
@@ -1212,7 +1208,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۴: تاریخچه معاملات و سود و زیان روزانه -->
       <section class="card" id="card-history">
         <div class="card-header" onclick="toggleCardDrawer('card-history', event)">
           <div class="card-title-wrap">
@@ -1269,7 +1264,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۵: معاملات فعال و ثبت نظر -->
       <section class="card" id="card-active-trades">
         <div class="card-header" onclick="toggleCardDrawer('card-active-trades', event)">
           <div class="card-title-wrap">
@@ -1293,7 +1287,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۶: اتصال سرور API -->
       <section class="card" id="card-api-conn">
         <div class="card-header" onclick="toggleCardDrawer('card-api-conn', event)">
           <div class="card-title-wrap">
@@ -1326,7 +1319,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۷: تنظیمات فارسی اکسپرت -->
       <section class="card" id="card-ea-settings">
         <div class="card-header" onclick="toggleCardDrawer('card-ea-settings', event)">
           <div class="card-title-wrap">
@@ -1355,7 +1347,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۸: پنل یادآور و نوتیفیکیشن -->
       <section class="card" id="card-reminders">
         <div class="card-header" onclick="toggleCardDrawer('card-reminders', event)">
           <div class="card-title-wrap">
@@ -1416,7 +1407,6 @@
         </div>
       </section>
 
-      <!-- ردیف ۹: خروجی JSON و گزارش رویدادها -->
       <section class="card" id="card-logs">
         <div class="card-header" onclick="toggleCardDrawer('card-logs', event)">
           <div class="card-title-wrap">
@@ -1805,6 +1795,7 @@
     const NOTES_KEY = "rg_final_notes_v2";
     const TRACKED_IDS_KEY = "rg_tracked_conf_ids_v2";
     const OVERLAY_STATE_KEY = "rg_floating_overlay_enabled_v1";
+    const EA_GRACE_MS = 12000;
 
     const DEFAULT_LOTS = {
       XAUUSD: "0.02",
@@ -1904,9 +1895,11 @@
 
     const state = {
       connected: false,
+      lastGoodConnSeenAt: 0,
       lastHealthText: "در انتظار بررسی",
       eaActive: false,
       eaLastHeartbeat: null,
+      lastGoodEaSeenAt: 0,
       eaStatusText: "اکسپرت: در حال بررسی...",
       isLocked: false,
       lockReason: "",
@@ -1924,7 +1917,8 @@
       tradesHistory: [],
       activeTrades: [],
       symbolTradeCounts: {},
-      floatingOverlayEnabled: false
+      floatingOverlayEnabled: false,
+      isPollingInFlight: false
     };
 
     function showOutput(obj) {
@@ -2525,6 +2519,10 @@
       const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}&limit=30` : "?limit=30";
       try {
         const res = await apiFetch(`/v1/mobile/manual-trades${q}`);
+        state.connected = true;
+        state.lastGoodConnSeenAt = Date.now();
+        state.lastHealthText = "سالم و متصل";
+
         const rawItems = Array.isArray(res.items) ? res.items : Array.isArray(res) ? res : [];
         const rawActive = Array.isArray(res.active_trades) ? res.active_trades : null;
         const countsBySym = {};
@@ -2590,6 +2588,7 @@
 
     function updateEaStatusFromPayload(res) {
       if (!res || typeof res !== "object") return;
+      const now = Date.now();
       const hbRaw = res.last_heartbeat || res.ea_last_heartbeat || res.heartbeat_at || res.timestamp;
       if (hbRaw) {
         const ts = typeof hbRaw === "number" ? (hbRaw < 1e12 ? hbRaw * 1000 : hbRaw) : Date.parse(hbRaw);
@@ -2597,16 +2596,27 @@
           state.eaLastHeartbeat = ts;
         }
       }
+
+      let explicitActive = null;
       if (typeof res.ea_active === "boolean") {
-        state.eaActive = res.ea_active;
+        explicitActive = res.ea_active;
       } else if (typeof res.ea_connected === "boolean") {
-        state.eaActive = res.ea_connected;
+        explicitActive = res.ea_connected;
       } else if (typeof res.online === "boolean") {
-        state.eaActive = res.online;
+        explicitActive = res.online;
       } else if (state.eaLastHeartbeat) {
-        state.eaActive = Date.now() - state.eaLastHeartbeat <= 45000;
+        explicitActive = now - state.eaLastHeartbeat <= 45000;
       } else if (typeof res.balance === "number" || typeof res.equity === "number") {
+        explicitActive = true;
+      }
+
+      if (explicitActive === true) {
         state.eaActive = true;
+        state.lastGoodEaSeenAt = now;
+      } else if (explicitActive === false) {
+        if (!state.lastGoodEaSeenAt || now - state.lastGoodEaSeenAt > EA_GRACE_MS) {
+          state.eaActive = false;
+        }
       }
     }
 
@@ -2617,9 +2627,12 @@
         `/v1/ea/status${q}`,
         `/v1/heartbeat${q}`
       ];
+      let gotAnyResponse = false;
+
       for (const p of candidatePaths) {
         try {
           const data = await apiFetch(p);
+          gotAnyResponse = true;
           updateEaStatusFromPayload(data);
           if (typeof data.daily_locked === "boolean") {
             state.isLocked = data.daily_locked || (state.riskMax > 0 && state.riskUsed >= state.riskMax);
@@ -2630,8 +2643,16 @@
           return;
         } catch (_) {}
       }
-      if (state.eaLastHeartbeat) {
-        state.eaActive = Date.now() - state.eaLastHeartbeat <= 45000;
+
+      if (!gotAnyResponse) {
+        const now = Date.now();
+        if (state.eaLastHeartbeat && now - state.eaLastHeartbeat <= 45000) {
+          state.eaActive = true;
+        } else if (state.lastGoodEaSeenAt && now - state.lastGoodEaSeenAt <= EA_GRACE_MS) {
+          state.eaActive = true;
+        } else {
+          state.eaActive = false;
+        }
       }
     }
 
@@ -2732,6 +2753,7 @@
       try {
         const res = await apiFetch("/health");
         state.connected = true;
+        state.lastGoodConnSeenAt = Date.now();
         state.lastHealthText = res.ok ? "سالم و متصل" : "پاسخ دریافت شد";
         updateEaStatusFromPayload(res);
         await checkEaHeartbeatStatus();
@@ -2741,9 +2763,14 @@
           showOutput(res);
         }
       } catch (e) {
-        state.connected = false;
-        state.eaActive = false;
-        state.lastHealthText = "قطع ارتباط / خطا";
+        const now = Date.now();
+        if (!state.lastGoodConnSeenAt || now - state.lastGoodConnSeenAt > EA_GRACE_MS) {
+          state.connected = false;
+          state.lastHealthText = "قطع ارتباط / خطا";
+        }
+        if (!state.lastGoodEaSeenAt || now - state.lastGoodEaSeenAt > EA_GRACE_MS) {
+          state.eaActive = false;
+        }
         updateHeaderAndReport();
         if (verbose) {
           openCardDrawer("card-logs");
@@ -3025,12 +3052,18 @@
     setReminderMinutes(15);
     setInterval(tickRemindersLoop, 1000);
 
-    setInterval(() => {
-      Promise.all([
-        syncConfirmationsFromServer(false),
-        checkHealth(false),
-        loadTradesAndHistory(false)
-      ]);
+    setInterval(async () => {
+      if (state.isPollingInFlight) return;
+      state.isPollingInFlight = true;
+      try {
+        await Promise.all([
+          syncConfirmationsFromServer(false),
+          checkHealth(false),
+          loadTradesAndHistory(false)
+        ]);
+      } finally {
+        state.isPollingInFlight = false;
+      }
     }, 1500);
   </script>
 </body>
