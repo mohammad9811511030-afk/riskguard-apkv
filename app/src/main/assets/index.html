@@ -1879,7 +1879,7 @@
       { key: "InpSymbolCooldownMinutes", labelFa: "مدت استراحت روی نماد پس از ورود (دقیقه)", type: "number", value: "5" },
       { key: "InpAllowDirectWindowsApproval", labelFa: "تایید مستقیم در ویندوز بدون انتظار API", type: "select", options: ["true", "false"], value: "false" },
       { key: "InpConfirmationTimeoutSeconds", labelFa: "مهلت انتظار تایید سفارش در API (ثانیه)", type: "number", value: "300" },
-      { key: "InpCommandPollSeconds", labelFa: "بازه استعلام وضعیت تایید از API (ثانیه)", type: "number", value: "3" },
+      { key: "InpCommandPollSeconds", labelFa: "بازه استعلام وضعیت تایید از API (ثانیه)", type: "number", value: "1" },
       { key: "InpMaxSpreadPoints", labelFa: "حداکثر اسپرد مجاز (پوینت)", type: "number", value: "80" },
       { key: "InpMaxDeviationPoints", labelFa: "حداکثر انحراف قیمتی (پوینت)", type: "number", value: "20" },
       { key: "InpRequireApprovalForManual", labelFa: "نیاز به تایید برای سفارش دستی جدید", type: "select", options: ["true", "false"], value: "true" },
@@ -1898,8 +1898,8 @@
       { key: "InpPanelY", labelFa: "موقعیت عمودی پنل (Y)", type: "number", value: "14" },
       { key: "InpFontName", labelFa: "فونت پنل و جداول", type: "text", value: "Tahoma" },
       { key: "InpFontSize", labelFa: "اندازه فونت اصلی", type: "number", value: "9" },
-      { key: "InpHeartbeatSeconds", labelFa: "بازه ارسال Heartbeat (ثانیه)", type: "number", value: "10" },
-      { key: "InpApiTimeoutMs", labelFa: "تایم‌اوت درخواست HTTP (میلی‌ثانیه)", type: "number", value: "3000" }
+      { key: "InpHeartbeatSeconds", labelFa: "بازه ارسال Heartbeat (ثانیه)", type: "number", value: "3" },
+      { key: "InpApiTimeoutMs", labelFa: "تایم‌اوت درخواست HTTP (میلی‌ثانیه)", type: "number", value: "2500" }
     ];
 
     const state = {
@@ -1909,6 +1909,7 @@
       eaLastHeartbeat: null,
       eaStatusText: "اکسپرت: در حال بررسی...",
       isLocked: false,
+      lockReason: "",
       balance: null,
       equity: null,
       dailyTradesUsed: 0,
@@ -1917,9 +1918,11 @@
       riskMax: 200,
       consecLosses: 0,
       maxConsecLosses: 3,
+      winRate: null,
       dailyPnl: 0,
       confirmationsMap: {},
       tradesHistory: [],
+      activeTrades: [],
       symbolTradeCounts: {},
       floatingOverlayEnabled: false
     };
@@ -2502,27 +2505,40 @@
       renderTradesAndHistory();
     }
 
+    function mapTradeRow(row, idx) {
+      const pnlVal = Number(row.profit ?? row.pnl ?? row.realized_pnl ?? 0);
+      const sym = String(row.symbol || "XAUUSD").toUpperCase();
+      return {
+        key: String(row.deal_ticket || row.ticket || row.position_id || row.id || idx + 1),
+        symbol: sym,
+        side: String(row.side || row.direction || "buy").toLowerCase(),
+        volume: row.volume ?? row.lot ?? 0.01,
+        price: row.price ?? row.open_price ?? "--",
+        pnl: Number.isFinite(pnlVal) ? pnlVal : 0,
+        isOpen: Boolean(row.is_open),
+        status: row.status || (row.is_open ? "باز" : "ثبت شده")
+      };
+    }
+
     async function loadTradesAndHistory(verbose = false) {
       const cfg = getConnConfig();
       const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}&limit=30` : "?limit=30";
       try {
         const res = await apiFetch(`/v1/mobile/manual-trades${q}`);
         const rawItems = Array.isArray(res.items) ? res.items : Array.isArray(res) ? res : [];
+        const rawActive = Array.isArray(res.active_trades) ? res.active_trades : null;
         const countsBySym = {};
+
         state.tradesHistory = rawItems.map((row, idx) => {
-          const pnlVal = Number(row.profit ?? row.pnl ?? row.realized_pnl ?? 0);
-          const sym = String(row.symbol || "XAUUSD").toUpperCase();
-          countsBySym[sym] = (countsBySym[sym] || 0) + 1;
-          return {
-            key: String(row.deal_ticket || row.ticket || row.id || idx + 1),
-            symbol: sym,
-            side: String(row.side || row.direction || "buy").toLowerCase(),
-            volume: row.volume ?? row.lot ?? 0.01,
-            price: row.price ?? row.open_price ?? "--",
-            pnl: Number.isFinite(pnlVal) ? pnlVal : 0,
-            status: row.status || "ثبت شده"
-          };
+          const mapped = mapTradeRow(row, idx);
+          countsBySym[mapped.symbol] = (countsBySym[mapped.symbol] || 0) + 1;
+          return mapped;
         });
+
+        state.activeTrades = rawActive
+          ? rawActive.map((row, idx) => mapTradeRow(row, idx))
+          : state.tradesHistory.filter((t) => t.isOpen);
+
         state.symbolTradeCounts = countsBySym;
         if (res.symbol_trades && typeof res.symbol_trades === "object") {
           Object.assign(state.symbolTradeCounts, res.symbol_trades);
@@ -2538,14 +2554,24 @@
 
         const totalPnl = state.tradesHistory.reduce((acc, t) => acc + t.pnl, 0);
         state.dailyPnl = typeof res.daily_pnl === "number" ? res.daily_pnl : totalPnl;
-        if (typeof res.daily_locked === "boolean") state.isLocked = res.daily_locked;
+        if (typeof res.risk_used === "number") state.riskUsed = res.risk_used;
+        if (typeof res.risk_max === "number") state.riskMax = res.risk_max;
+        if (typeof res.daily_locked === "boolean") {
+          state.isLocked = res.daily_locked || (state.riskMax > 0 && state.riskUsed >= state.riskMax);
+        } else if (state.riskMax > 0 && state.riskUsed >= state.riskMax) {
+          state.isLocked = true;
+        }
+        if (typeof res.lock_reason === "string" && res.lock_reason) {
+          state.lockReason = res.lock_reason;
+        } else if (state.isLocked && !state.lockReason) {
+          state.lockReason = "نقض حد زیان روزانه";
+        }
         if (typeof res.balance === "number") state.balance = res.balance;
         if (typeof res.equity === "number") state.equity = res.equity;
         if (typeof res.daily_trades_used === "number") state.dailyTradesUsed = res.daily_trades_used;
         if (typeof res.daily_trades_max === "number") state.dailyTradesMax = res.daily_trades_max;
-        if (typeof res.risk_used === "number") state.riskUsed = res.risk_used;
-        if (typeof res.risk_max === "number") state.riskMax = res.risk_max;
         if (typeof res.consecutive_losses === "number") state.consecLosses = res.consecutive_losses;
+        state.winRate = typeof res.win_rate === "number" ? res.win_rate : null;
 
         updateEaStatusFromPayload(res);
         renderTradesAndHistory();
@@ -2595,6 +2621,12 @@
         try {
           const data = await apiFetch(p);
           updateEaStatusFromPayload(data);
+          if (typeof data.daily_locked === "boolean") {
+            state.isLocked = data.daily_locked || (state.riskMax > 0 && state.riskUsed >= state.riskMax);
+          }
+          if (typeof data.lock_reason === "string" && data.lock_reason) {
+            state.lockReason = data.lock_reason;
+          }
           return;
         } catch (_) {}
       }
@@ -2610,14 +2642,19 @@
       dailyEl.textContent = `${state.dailyPnl >= 0 ? "+" : ""}$${state.dailyPnl.toFixed(2)}`;
       dailyEl.className = state.dailyPnl >= 0 ? "pnl-pos" : "pnl-neg";
       document.getElementById("repTradesCount").textContent = String(trades.length);
-      const closedOrPnl = trades.filter((t) => t.pnl !== 0);
-      const wins = closedOrPnl.filter((t) => t.pnl > 0).length;
-      const winRate = closedOrPnl.length ? Math.round((wins / closedOrPnl.length) * 100) : 0;
+
+      let winRate = state.winRate;
+      if (winRate === null) {
+        const closedOrPnl = trades.filter((t) => !t.isOpen || t.pnl !== 0);
+        const wins = closedOrPnl.filter((t) => t.pnl > 0).length;
+        winRate = closedOrPnl.length ? Math.round((wins / closedOrPnl.length) * 100) : 0;
+      }
       document.getElementById("repWinRate").textContent = `${winRate}%`;
       document.getElementById("repConsecLoss").textContent = `${state.consecLosses} / ${state.maxConsecLosses}`;
 
-      const pointsSource = trades.length
-        ? trades.reduce((arr, t, i) => {
+      const chronological = [...trades].reverse();
+      const pointsSource = chronological.length
+        ? chronological.reduce((arr, t, i) => {
             const prev = i ? arr[i - 1] : 0;
             arr.push(prev + t.pnl);
             return arr;
@@ -2635,10 +2672,11 @@
       document.getElementById("pnlLine").setAttribute("points", coords.join(" "));
 
       const tbody = document.getElementById("historyTableBody");
-      if (!trades.length) {
+      const lastThree = trades.slice(0, 3);
+      if (!lastThree.length) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary);">هنوز معامله‌ای در تاریخچه ثبت نشده است.</td></tr>`;
       } else {
-        tbody.innerHTML = trades
+        tbody.innerHTML = lastThree
           .map((t) => {
             const savedNote = notes[t.key] || "-";
             const pnlClass = t.pnl >= 0 ? "pnl-pos" : "pnl-neg";
@@ -2659,12 +2697,13 @@
       }
 
       const activeBox = document.getElementById("activeTradesContainer");
-      if (!trades.length) {
+      const activeSource = state.activeTrades.length ? state.activeTrades : trades;
+      if (!activeSource.length) {
         activeBox.innerHTML = `<div style="color:var(--text-secondary); font-size:0.84rem;">معامله فعالی برای نمایش ثبت نشده است.</div>`;
         return;
       }
 
-      activeBox.innerHTML = trades
+      activeBox.innerHTML = activeSource
         .slice(0, 8)
         .map((t) => {
           const saved = notes[t.key] || "";
@@ -2715,9 +2754,12 @@
 
     function updateHeaderAndReport() {
       const pendingCount = getPendingItems().length;
+      const riskExceeded = state.riskMax > 0 && state.riskUsed >= state.riskMax;
+      const effectivelyLocked = Boolean(state.isLocked || riskExceeded);
+
       const pill = document.getElementById("lockPill");
       const pillText = document.getElementById("lockPillText");
-      if (state.isLocked) {
+      if (effectivelyLocked) {
         pill.className = "status-pill locked";
         pillText.textContent = "وضعیت قفل: قفل فعال است";
       } else {
@@ -2761,12 +2803,16 @@
 
       const cfg = getConnConfig();
       const hbStr = state.eaLastHeartbeat ? formatTimeFa(state.eaLastHeartbeat) : "ثبت نشده";
+      const lockStatusLabel = effectivelyLocked
+        ? `<strong style="color:#fb7185;">قفل شده (${state.lockReason || "نقض حد زیان روزانه"})</strong>`
+        : `<strong style="color:#34d399;">آزاد</strong>`;
+
       document.getElementById("fullReportBox").innerHTML = `
         <div>وضعیت اتصال سرور: <strong>${state.connected ? "متصل" : "نامشخص / قطع"}</strong> (${state.lastHealthText})</div>
         <div>وضعیت اکسپرت متاتریدر: <strong style="color:${state.eaActive ? "#34d399" : "#fb7185"};">${state.eaActive ? "فعال و آنلاین" : "غیرفعال / آفلاین"}</strong> (آخرین پالس: ${hbStr})</div>
         <div>آدرس سرور فعال: <code dir="ltr">${cfg.baseUrl}</code></div>
         <div>شناسه اکسپرت: <code dir="ltr">${cfg.eaId}</code></div>
-        <div>وضعیت قفل روزانه: <strong>${state.isLocked ? "قفل شده" : "آزاد"}</strong></div>
+        <div>وضعیت قفل روزانه: ${lockStatusLabel}</div>
         <div>درخواست‌های در انتظار تایید: <strong>${pendingCount}</strong></div>
         <div>معاملات باقی‌مانده امروز: <strong>${leftTrades}</strong> از <strong>${state.dailyTradesMax}</strong></div>
         <div>ریسک مصرف شده / باقیمانده: <strong>$${state.riskUsed.toFixed(2)}</strong> / <strong>$${riskRem.toFixed(2)}</strong></div>
@@ -2951,10 +2997,12 @@
       renderSymbolChips();
       renderEaParams();
       updateHeaderAndReport();
-      await checkHealth(false);
-      await syncConfirmationsFromServer(false);
-      await loadTradesAndHistory(false);
-      await loadEaSettingsFromServer(false);
+      await Promise.all([
+        checkHealth(false),
+        syncConfirmationsFromServer(false),
+        loadTradesAndHistory(false),
+        loadEaSettingsFromServer(false)
+      ]);
     }
 
     loadConnectionConfig();
@@ -2978,9 +3026,12 @@
     setInterval(tickRemindersLoop, 1000);
 
     setInterval(() => {
-      syncConfirmationsFromServer(false);
-      checkHealth(false);
-    }, 4000);
+      Promise.all([
+        syncConfirmationsFromServer(false),
+        checkHealth(false),
+        loadTradesAndHistory(false)
+      ]);
+    }, 1500);
   </script>
 </body>
 </html>
