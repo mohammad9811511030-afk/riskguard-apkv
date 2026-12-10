@@ -1465,6 +1465,11 @@
       }, 220);
     }
 
+    function getLocalDayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     const BROKER_OFFSET_KEY = "rg_broker_clock_offset_hours_v1";
     let brokerOffsetHours = 0;
 
@@ -1813,6 +1818,7 @@
     const NOTES_KEY = "rg_final_notes_v2";
     const TRACKED_IDS_KEY = "rg_tracked_conf_ids_v2";
     const OVERLAY_STATE_KEY = "rg_floating_overlay_enabled_v1";
+    const DAILY_SNAPSHOT_KEY = "rg_daily_snapshot_v1";
     const EA_GRACE_MS = 12000;
 
     const DEFAULT_LOTS = {
@@ -1849,8 +1855,8 @@
       { key: "InpRiskPercentUsesEquity", labelFa: "مبنای درصد ریسک اکوئیتی باشد", type: "select", options: ["true", "false"], value: "true" },
       { key: "InpUseNoStopRule", labelFa: "بستن پوزیشن بدون حد ضرر (SL)", type: "select", options: ["true", "false"], value: "true" },
       { key: "InpNoStopGraceMinutes", labelFa: "مهلت تعیین SL برای پوزیشن جدید (دقیقه)", type: "number", value: "5" },
-      { key: "InpUseDailySymbolTradeLimit", labelFa: "محدودیت تعداد معامله روزانه هر نماد", type: "select", options: ["true", "false"], value: "false" },
-      { key: "InpMaxTradesPerSymbolPerDay", labelFa: "حداکثر معامله مجاز هر نماد در روز", type: "number", value: "5" },
+      { key: "InpUseDailySymbolTradeLimit", labelFa: "محدودیت تعداد معامله روزانه هر نماد (سود و زیان)", type: "select", options: ["true", "false"], value: "true" },
+      { key: "InpMaxTradesPerSymbolPerDay", labelFa: "حداکثر معامله مجاز هر نماد در روز (سود و زیان)", type: "number", value: "5" },
       { key: "InpUseTradingHours", labelFa: "فعال‌سازی محدوده ساعات معامله", type: "select", options: ["true", "false"], value: "false" },
       { key: "InpTradingStartHour", labelFa: "ساعت شروع معامله", type: "number", value: "8" },
       { key: "InpTradingStartMinute", labelFa: "دقیقه شروع معامله", type: "number", value: "0" },
@@ -1912,6 +1918,7 @@
     ];
 
     const state = {
+      dayKey: getLocalDayKey(),
       connected: false,
       lastGoodConnSeenAt: 0,
       lastHealthText: "در انتظار بررسی",
@@ -1937,6 +1944,82 @@
       floatingOverlayEnabled: false,
       isPollingInFlight: false
     };
+
+    function saveDailySnapshot() {
+      try {
+        const snap = {
+          dayKey: state.dayKey,
+          balance: state.balance,
+          equity: state.equity,
+          dailyTradesUsed: state.dailyTradesUsed,
+          dailyTradesMax: state.dailyTradesMax,
+          riskUsed: state.riskUsed,
+          riskMax: state.riskMax,
+          consecLosses: state.consecLosses,
+          maxConsecLosses: state.maxConsecLosses,
+          winRate: state.winRate,
+          dailyPnl: state.dailyPnl,
+          isLocked: state.isLocked,
+          lockReason: state.lockReason,
+          tradesHistory: state.tradesHistory,
+          activeTrades: state.activeTrades,
+          symbolTradeCounts: state.symbolTradeCounts
+        };
+        localStorage.setItem(DAILY_SNAPSHOT_KEY, JSON.stringify(snap));
+      } catch (_) {}
+    }
+
+    function restoreDailySnapshotIfSameDay() {
+      const today = getLocalDayKey();
+      state.dayKey = today;
+      try {
+        const raw = JSON.parse(localStorage.getItem(DAILY_SNAPSHOT_KEY) || "null");
+        if (!raw || raw.dayKey !== today) {
+          localStorage.removeItem(DAILY_SNAPSHOT_KEY);
+          localStorage.removeItem(TRACKED_IDS_KEY);
+          return;
+        }
+        state.balance = typeof raw.balance === "number" ? raw.balance : null;
+        state.equity = typeof raw.equity === "number" ? raw.equity : null;
+        state.dailyTradesUsed = Number(raw.dailyTradesUsed) || 0;
+        state.dailyTradesMax = Number(raw.dailyTradesMax) > 0 ? Number(raw.dailyTradesMax) : 5;
+        state.riskUsed = Number(raw.riskUsed) || 0;
+        state.riskMax = Number(raw.riskMax) > 0 ? Number(raw.riskMax) : 200;
+        state.consecLosses = Number(raw.consecLosses) || 0;
+        state.maxConsecLosses = Number(raw.maxConsecLosses) > 0 ? Number(raw.maxConsecLosses) : 3;
+        state.winRate = typeof raw.winRate === "number" ? raw.winRate : null;
+        state.dailyPnl = Number(raw.dailyPnl) || 0;
+        state.isLocked = Boolean(raw.isLocked);
+        state.lockReason = String(raw.lockReason || "");
+        state.tradesHistory = Array.isArray(raw.tradesHistory) ? raw.tradesHistory : [];
+        state.activeTrades = Array.isArray(raw.activeTrades) ? raw.activeTrades : [];
+        state.symbolTradeCounts = raw.symbolTradeCounts && typeof raw.symbolTradeCounts === "object" ? raw.symbolTradeCounts : {};
+      } catch (_) {}
+    }
+
+    function ensureLocalDayRollover() {
+      const today = getLocalDayKey();
+      if (state.dayKey === today) return;
+      state.dayKey = today;
+      state.isLocked = false;
+      state.lockReason = "";
+      state.dailyTradesUsed = 0;
+      state.riskUsed = 0;
+      state.consecLosses = 0;
+      state.winRate = null;
+      state.dailyPnl = 0;
+      state.tradesHistory = [];
+      state.activeTrades = [];
+      state.symbolTradeCounts = {};
+      state.confirmationsMap = {};
+      try {
+        localStorage.removeItem(DAILY_SNAPSHOT_KEY);
+        localStorage.removeItem(TRACKED_IDS_KEY);
+      } catch (_) {}
+      renderTradesAndHistory();
+      renderConfirmationsUI("");
+      updateHeaderAndReport();
+    }
 
     function showOutput(obj) {
       document.getElementById("outputBox").textContent = JSON.stringify(obj, null, 2);
@@ -1966,7 +2049,7 @@
       } catch (_) {}
     }
 
-    async function apiFetch(path, options = {}, timeoutMs = 2000) {
+    async function apiFetch(path, options = {}, timeoutMs = 1500) {
       const cfg = getConnConfig();
       const headers = Object.assign(
         { "Content-Type": "application/json", "X-API-Key": cfg.apiKey },
@@ -2308,6 +2391,7 @@
     }
 
     async function syncConfirmationsFromServer(verbose = false) {
+      ensureLocalDayRollover();
       if (verbose) pulseButtonLabel("btnSyncConf", "در حال همگام‌سازی...");
       const cfg = getConnConfig();
       const q = cfg.eaId ? `?ea_id=${encodeURIComponent(cfg.eaId)}` : "";
@@ -2497,6 +2581,7 @@
     }
 
     async function triggerTradeOrder(side) {
+      ensureLocalDayRollover();
       if (state.isLocked) {
         updateHeaderAndReport();
         openCardDrawer("card-logs");
@@ -2538,9 +2623,6 @@
             )
           );
           document.getElementById("confId").value = newId;
-          try {
-            await fetchSingleConfirmation(newId);
-          } catch (_) {}
         }
         renderConfirmationsUI(newId);
         updateHeaderAndReport();
@@ -2573,11 +2655,7 @@
           method: "POST",
           body: JSON.stringify(payload)
         });
-        try {
-          await fetchSingleConfirmation(confId);
-        } catch (_) {
-          if (state.confirmationsMap[confId]) state.confirmationsMap[confId].status = decision;
-        }
+        if (state.confirmationsMap[confId]) state.confirmationsMap[confId].status = decision;
         renderConfirmationsUI("");
         updateHeaderAndReport();
         showOutput({ sent: payload, response: res });
@@ -2646,6 +2724,7 @@
     }
 
     async function loadTradesAndHistory(verbose = false) {
+      ensureLocalDayRollover();
       if (verbose) {
         pulseButtonLabel("btnSyncHistory", "در حال بروزرسانی...");
         pulseButtonLabel("btnRefreshActive", "در حال بروزرسانی...");
@@ -2746,6 +2825,7 @@
 
         extractLockStateFromPayload(res);
         updateEaStatusFromPayload(res);
+        saveDailySnapshot();
         renderTradesAndHistory();
         updateHeaderAndReport();
 
@@ -2948,6 +3028,7 @@
     }
 
     async function checkHealth(verbose = false) {
+      ensureLocalDayRollover();
       try {
         const res = await apiFetch("/health");
         state.connected = true;
@@ -3224,6 +3305,7 @@
     }
 
     async function refreshAllData(verbosePulse = false) {
+      ensureLocalDayRollover();
       if (verbosePulse) pulseButtonLabel("btnRefreshAll", "در حال بروزرسانی...");
       renderSymbolChips();
       renderEaParams();
@@ -3237,6 +3319,7 @@
     }
 
     loadConnectionConfig();
+    restoreDailySnapshotIfSameDay();
     loadBrokerOffset();
     updateDigitalClocks();
     setInterval(updateDigitalClocks, 1000);
@@ -3258,6 +3341,7 @@
     setInterval(tickRemindersLoop, 1000);
 
     setInterval(async () => {
+      ensureLocalDayRollover();
       if (state.isPollingInFlight) return;
       state.isPollingInFlight = true;
       try {
@@ -3269,7 +3353,7 @@
       } finally {
         state.isPollingInFlight = false;
       }
-    }, 1500);
+    }, 1000);
   </script>
 </body>
 </html>
