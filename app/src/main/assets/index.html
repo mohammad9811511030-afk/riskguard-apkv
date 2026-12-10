@@ -82,6 +82,7 @@
       box-shadow: var(--shadow-card);
       margin-bottom: 16px;
       animation: cardEntrance 0.3s ease both;
+      position: relative;
     }
 
     .brand-row {
@@ -128,6 +129,142 @@
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+    }
+
+    .notif-bell-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .notif-bell-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .notif-bell-btn:hover {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .notif-bell-badge {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      direction: ltr;
+      box-shadow: 0 4px 10px rgba(244, 63, 94, 0.4);
+    }
+
+    .notif-bell-badge.is-zero {
+      display: none;
+    }
+
+    .notif-popover {
+      display: none;
+      position: fixed;
+      top: 76px;
+      left: 16px;
+      width: min(410px, calc(100vw - 32px));
+      max-height: 430px;
+      background: #101827;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+      z-index: 999;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .notif-popover.is-open {
+      display: flex;
+      animation: cardEntrance 0.18s ease both;
+    }
+
+    .notif-popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .notif-popover-list {
+      padding: 8px 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .notif-feed-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .notif-feed-item.level-lock,
+    .notif-feed-item.level-error,
+    .notif-feed-item.level-violation {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .notif-feed-item.level-warning,
+    .notif-feed-item.level-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .notif-feed-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .notif-feed-time {
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+      direction: ltr;
+      flex-shrink: 0;
+    }
+
+    .notif-feed-msg {
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      word-break: break-word;
     }
 
     .header-clock-bar {
@@ -1011,10 +1148,29 @@
             <span class="dot"></span>
             <span id="lockPillText">وضعیت: باز</span>
           </span>
+          <div class="notif-bell-wrap" id="notifBellWrap">
+            <button type="button" id="notifBellBtn" class="notif-bell-btn" title="پیام‌های اکسپرت، نقض‌ها، تاییدیه‌ها و معاملات" aria-label="پیام‌های اکسپرت" onclick="toggleNotifPopover(event)">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span id="notifBellBadge" class="notif-bell-badge is-zero">0</span>
+            </button>
+          </div>
           <button type="button" id="floatingToggleBtn" class="btn btn-overlay-toggle" onclick="toggleFloatingOverlay()">
             <span>پنجره شناور: خاموش</span>
           </button>
           <button type="button" id="btnRefreshAll" class="btn btn-primary" onclick="refreshAllData(true)">به‌روزرسانی سریع</button>
+        </div>
+      </div>
+
+      <div id="notifPopover" class="notif-popover" role="dialog" aria-label="لیست پیام‌های اکسپرت">
+        <div class="notif-popover-head">
+          <span>پیام‌های اکسپرت و رویدادها</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="syncEaNotifications(true, true)">بروزرسانی</button>
+        </div>
+        <div id="notifPopoverList" class="notif-popover-list">
+          <div style="color:var(--text-secondary); font-size:0.78rem; padding:6px;">پیامی ثبت نشده است.</div>
         </div>
       </div>
 
@@ -1941,9 +2097,132 @@
       tradesHistory: [],
       activeTrades: [],
       symbolTradeCounts: {},
+      eaNotifications: [],
+      seenNotifIds: new Set(),
+      notifInitialized: false,
       floatingOverlayEnabled: false,
       isPollingInFlight: false
     };
+
+    function updateNotifBellBadge(unreadCount) {
+      const badge = document.getElementById("notifBellBadge");
+      if (!badge) return;
+      const n = Math.max(0, Number(unreadCount) || 0);
+      badge.textContent = n > 99 ? "99+" : String(n);
+      if (n > 0) {
+        badge.classList.remove("is-zero");
+      } else {
+        badge.classList.add("is-zero");
+      }
+    }
+
+    function renderNotifPopoverList() {
+      const box = document.getElementById("notifPopoverList");
+      if (!box) return;
+      const list = Array.isArray(state.eaNotifications) ? state.eaNotifications : [];
+      if (!list.length) {
+        box.innerHTML = `<div style="color:var(--text-secondary); font-size:0.78rem; padding:6px;">پیامی ثبت نشده است.</div>`;
+        return;
+      }
+      box.innerHTML = list
+        .slice(0, 40)
+        .map((n) => {
+          const lvl = String(n.level || "info").toLowerCase();
+          const title = String(n.title || "پیام اکسپرت");
+          const msg = String(n.message || "");
+          const timeStr = n.created_at ? formatTimeFa(n.created_at) : "";
+          return `
+            <div class="notif-feed-item level-${lvl}">
+              <div class="notif-feed-top">
+                <span>${title}</span>
+                <span class="notif-feed-time">${timeStr}</span>
+              </div>
+              <div class="notif-feed-msg">${msg}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function toggleNotifPopover(ev) {
+      if (ev) ev.stopPropagation();
+      const pop = document.getElementById("notifPopover");
+      if (!pop) return;
+      const willOpen = !pop.classList.contains("is-open");
+      if (willOpen) {
+        pop.classList.add("is-open");
+        updateNotifBellBadge(0);
+        syncEaNotifications(false, true);
+      } else {
+        pop.classList.remove("is-open");
+      }
+    }
+
+    document.addEventListener("click", (ev) => {
+      const pop = document.getElementById("notifPopover");
+      const wrap = document.getElementById("notifBellWrap");
+      if (!pop || !pop.classList.contains("is-open")) return;
+      if (pop.contains(ev.target) || (wrap && wrap.contains(ev.target))) return;
+      pop.classList.remove("is-open");
+    });
+
+    async function syncEaNotifications(verbose = false, markRead = false) {
+      const cfg = getConnConfig();
+      const params = [];
+      if (cfg.eaId) params.push(`ea_id=${encodeURIComponent(cfg.eaId)}`);
+      params.push("limit=50");
+      if (markRead) params.push("mark_read=true");
+      const qs = params.length ? `?${params.join("&")}` : "";
+
+      try {
+        const res = await apiFetch(`/v1/ea/notifications${qs}`);
+        const items = Array.isArray(res.items)
+          ? res.items
+          : Array.isArray(res.notifications)
+          ? res.notifications
+          : [];
+        state.eaNotifications = items;
+
+        const freshAlerts = [];
+        for (const it of items) {
+          const nid = String(it.id || "");
+          if (nid && !state.seenNotifIds.has(nid)) {
+            state.seenNotifIds.add(nid);
+            if (state.notifInitialized && !markRead) {
+              freshAlerts.push(it);
+            }
+          }
+        }
+        state.notifInitialized = true;
+
+        if (!markRead) {
+          const serverUnread = typeof res.unread_count === "number"
+            ? res.unread_count
+            : items.filter((x) => !x.read).length;
+          updateNotifBellBadge(serverUnread);
+        } else {
+          updateNotifBellBadge(0);
+        }
+
+        renderNotifPopoverList();
+
+        if (freshAlerts.length && "Notification" in window && Notification.permission === "granted") {
+          const latest = freshAlerts[0];
+          try {
+            new Notification(String(latest.title || "پیام اکسپرت"), {
+              body: String(latest.message || ""),
+              tag: "rg-ea-notif",
+              renotify: true
+            });
+          } catch (_) {}
+        }
+
+        if (verbose) {
+          openCardDrawer("card-logs");
+          showOutput({ ea_notifications: items.length, items });
+        }
+      } catch (_) {}
+    }
 
     function saveDailySnapshot() {
       try {
@@ -2012,6 +2291,10 @@
       state.activeTrades = [];
       state.symbolTradeCounts = {};
       state.confirmationsMap = {};
+      state.eaNotifications = [];
+      state.seenNotifIds.clear();
+      updateNotifBellBadge(0);
+      renderNotifPopoverList();
       try {
         localStorage.removeItem(DAILY_SNAPSHOT_KEY);
         localStorage.removeItem(TRACKED_IDS_KEY);
@@ -2626,6 +2909,7 @@
         }
         renderConfirmationsUI(newId);
         updateHeaderAndReport();
+        syncEaNotifications(false, false);
         openCardDrawer("pendingConfirmationsCard");
         showOutput({ order_created: res });
       } catch (e) {
@@ -2658,6 +2942,7 @@
         if (state.confirmationsMap[confId]) state.confirmationsMap[confId].status = decision;
         renderConfirmationsUI("");
         updateHeaderAndReport();
+        syncEaNotifications(false, false);
         showOutput({ sent: payload, response: res });
       } catch (e) {
         openCardDrawer("card-logs");
@@ -3314,7 +3599,8 @@
       await Promise.allSettled([
         checkHealth(false),
         syncConfirmationsFromServer(false),
-        loadTradesAndHistory(false)
+        loadTradesAndHistory(false),
+        syncEaNotifications(false, false)
       ]);
     }
 
@@ -3348,7 +3634,8 @@
         await Promise.allSettled([
           loadTradesAndHistory(false),
           syncConfirmationsFromServer(false),
-          checkHealth(false)
+          checkHealth(false),
+          syncEaNotifications(false, false)
         ]);
       } finally {
         state.isPollingInFlight = false;
